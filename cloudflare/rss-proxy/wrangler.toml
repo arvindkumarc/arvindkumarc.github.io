@@ -13,3 +13,7 @@ compatibility_date = "2024-01-01"
 [[kv_namespaces]]
 binding = "FEEDS_KV"
 id = "ec997c749d754cafbfc42b520376221a"
+
+# Refresh the aggregated blob every 4 hours, even with no visitors.
+[triggers]
+crons = ["0 */4 * * *"]

@@ -438,6 +438,10 @@ async function handleProxy(request) {
 }
 
 export default {
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(refreshBlob(env).catch((e) => console.log(`[cron] ${e.message}`)));
+  },
+
   async fetch(request, env, ctx) {
     if (request.method === 'OPTIONS') {
       return new Response(null, { headers: corsHeaders(request) });
