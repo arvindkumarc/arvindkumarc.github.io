@@ -38,6 +38,10 @@ const BATCH_FAST_RSS = [
   { name: 'InfoQ', url: 'https://feed.infoq.com/' },
   { name: 'PostgreSQL News', url: 'https://www.postgresql.org/news.rss' },
   { name: 'Krebs on Security', url: 'https://krebsonsecurity.com/feed/' },
+  { name: 'BleepingComputer', url: 'https://www.bleepingcomputer.com/feed/' },
+  { name: 'The Hacker News (Sec)', url: 'https://feeds.feedburner.com/TheHackersNews' },
+  { name: 'SANS ISC', url: 'https://isc.sans.edu/rssfeed.xml' },
+  { name: 'Schneier', url: 'https://www.schneier.com/feed/atom/' },
 ];
 
 const BATCH_ENGINEERING_RSS = [
@@ -267,6 +271,152 @@ async function fetchDevTo() {
   return all;
 }
 
+const SECURITY_SOURCES = [
+  'CISA KEV',
+  'GH Advisories',
+  'Krebs on Security',
+  'BleepingComputer',
+  'The Hacker News (Sec)',
+  'SANS ISC',
+  'Schneier',
+  'Trail of Bits',
+  'Google Project Zero',
+];
+
+const AI_SOURCES = [
+  'ArXiv AI',
+  'Anthropic',
+  'OpenAI',
+  'Hugging Face',
+  'Google AI',
+  'Interconnects',
+  'Eugene Yan',
+  'Hamel Husain',
+  'Sebastian Raschka',
+  'Latent Space',
+];
+
+const INFRA_SOURCES = [
+  'AWS Blog',
+  'Cloudflare',
+  'Fly.io',
+  'Tailscale',
+  'PlanetScale',
+  'ClickHouse',
+  'PostgreSQL News',
+  'Oxide',
+  'Antithesis',
+  'Datadog Eng',
+];
+
+const TAG_RULES = [
+  {
+    tag: 'security',
+    re: /\b(cve-\d{4}-\d+|ghsa-|zero[- ]day|0-day|vulnerability|vulnerabilities|exploit|exploited|rce|xss|sqli|sql injection|ssrf|csrf|malware|ransomware|phishing|breach|backdoor|supply[- ]chain|security advisory|out-of-bounds|privilege escalation|auth bypass|cryptograph|tls|ssl|ssh|firewall|patch tuesday)\b/i,
+  },
+  {
+    tag: 'ai',
+    re: /\b(ai|llm|llms|gpt|claude|gemini|openai|anthropic|deepmind|llama|mistral|transformer|diffusion|embedding|rag|fine[- ]tun|inference|gpu|cuda|agentic|mcp|neural|benchmark|weights|token|prompt|ml|machine learning|arxiv)\b/i,
+  },
+  {
+    tag: 'infra',
+    re: /\b(postgres|postgresql|mysql|sqlite|redis|clickhouse|kafka|kubernetes|k8s|docker|container|aws|gcp|azure|cloud|cloudflare|cdn|dns|bgp|tcp|http\/3|quic|grpc|database|replication|sharding|consensus|raft|observability|prometheus|terraform|linux|kernel|ebpf|wasm|distributed|latency|load balanc)\b/i,
+  },
+  {
+    tag: 'eng',
+    re: /\b(react|next\.?js|angular|vue|svelte|typescript|javascript|python|golang|\bgo\b|rust|java|spring|compiler|refactor|architecture|testing|debugging|performance|api|graphql|rest|git|github|ci\/cd|browser|css|html|frontend|backend|developer|programming|software|engineer|semver|open source)\b/i,
+  },
+];
+
+function classifyTags(item) {
+  const tags = new Set();
+  const src = String(item.source || '');
+  const hay = `${item.title || ''} ${item.description || ''}`;
+
+  if (SECURITY_SOURCES.some((s) => src.includes(s))) tags.add('security');
+  if (AI_SOURCES.some((s) => src.includes(s))) tags.add('ai');
+  if (INFRA_SOURCES.some((s) => src.includes(s))) tags.add('infra');
+
+  for (const rule of TAG_RULES) {
+    if (rule.re.test(hay)) tags.add(rule.tag);
+  }
+
+  if (tags.size === 0) tags.add('general');
+  return Array.from(tags);
+}
+
+async function fetchCisaKev(statusMap) {
+  const name = 'CISA KEV';
+  const checkedAt = new Date().toISOString();
+  try {
+    const res = await fetch('https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json', {
+      headers: BROWSER_HEADERS,
+      cf: { cacheTtl: 1800 },
+    });
+    if (!res.ok) {
+      if (statusMap) statusMap[name] = { ok: false, status: res.status, parsed: 0, checkedAt };
+      return [];
+    }
+    const data = await res.json();
+    const vulns = (data.vulnerabilities || [])
+      .slice()
+      .sort((a, b) => String(b.dateAdded || '').localeCompare(String(a.dateAdded || '')))
+      .slice(0, 20);
+    if (statusMap) statusMap[name] = { ok: true, status: res.status, parsed: vulns.length, checkedAt };
+    return vulns.map((v) => ({
+      title: `${v.cveID}: ${v.vulnerabilityName}`,
+      url: `https://nvd.nist.gov/vuln/detail/${encodeURIComponent(v.cveID)}`,
+      source: name,
+      author: `${v.vendorProject || ''} ${v.product || ''}`.trim(),
+      date: v.dateAdded ? `${v.dateAdded}T00:00:00.000Z` : null,
+      description: truncateWords(v.shortDescription || '', 40) || undefined,
+      tags: ['security'],
+    }));
+  } catch (e) {
+    if (statusMap) statusMap[name] = { ok: false, status: 0, parsed: 0, error: e.message, checkedAt };
+    return [];
+  }
+}
+
+async function fetchGithubAdvisories(statusMap) {
+  const name = 'GH Advisories';
+  const checkedAt = new Date().toISOString();
+  try {
+    const res = await fetch('https://api.github.com/advisories?type=reviewed&severity=critical&per_page=15', {
+      headers: {
+        'User-Agent': 'arvindc-doomscroll',
+        Accept: 'application/vnd.github+json',
+      },
+      cf: { cacheTtl: 1800 },
+    });
+    if (!res.ok) {
+      if (statusMap) statusMap[name] = { ok: false, status: res.status, parsed: 0, checkedAt };
+      return [];
+    }
+    const data = await res.json();
+    const list = Array.isArray(data) ? data : [];
+    if (statusMap) statusMap[name] = { ok: true, status: res.status, parsed: list.length, checkedAt };
+    return list.map((a) => {
+      const id = a.cve_id || a.ghsa_id;
+      const pkg = a.vulnerabilities && a.vulnerabilities[0] && a.vulnerabilities[0].package
+        ? `${a.vulnerabilities[0].package.ecosystem}/${a.vulnerabilities[0].package.name}`
+        : '';
+      return {
+        title: `${id}: ${a.summary}`,
+        url: a.html_url,
+        source: name,
+        author: pkg,
+        date: a.published_at || a.updated_at || null,
+        description: truncateWords(a.description || '', 36) || undefined,
+        tags: ['security'],
+      };
+    });
+  } catch (e) {
+    if (statusMap) statusMap[name] = { ok: false, status: 0, parsed: 0, error: e.message, checkedAt };
+    return [];
+  }
+}
+
 async function fetchRSSFeed(feed, statusMap) {
   const checkedAt = new Date().toISOString();
   try {
@@ -305,7 +455,11 @@ async function refreshBlob(env, batchIndex) {
   if (batch === 0) {
     tasks = [fetchHN(), fetchDevTo(), ...BATCH_FAST_RSS.map((f) => fetchRSSFeed(f, statusMap))];
   } else if (batch === 1) {
-    tasks = BATCH_ENGINEERING_RSS.map((f) => fetchRSSFeed(f, statusMap));
+    tasks = [
+      fetchCisaKev(statusMap),
+      fetchGithubAdvisories(statusMap),
+      ...BATCH_ENGINEERING_RSS.map((f) => fetchRSSFeed(f, statusMap)),
+    ];
   } else {
     tasks = BATCH_AI_AUTHORS_RSS.map((f) => fetchRSSFeed(f, statusMap));
   }
@@ -362,14 +516,15 @@ async function refreshBlob(env, batchIndex) {
   if (merged.length > MAX_ITEMS) merged = merged.slice(0, MAX_ITEMS);
 
   const nowIso = new Date(now).toISOString();
-  // Strip empty/boilerplate description keys before writing to keep the KV blob lean
+  // Strip empty/boilerplate descriptions and attach multi-tag array
   const blob = {
     items: merged.map(function (it) {
+      const tags = classifyTags(it);
       if (!it.description || JUNK_DESC_RE.test(it.description.trim())) {
         const { description, ...rest } = it;
-        return rest;
+        return { ...rest, tags };
       }
-      return it;
+      return { ...it, tags };
     }),
     lastRefresh: nowIso,
   };

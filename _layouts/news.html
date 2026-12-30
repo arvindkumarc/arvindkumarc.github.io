@@ -207,6 +207,39 @@
     }
 
     /* --- Newspaper: hero, secondary row, wire divider, firehose columns --- */
+    .news-section-tabs {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--color-border);
+      margin-bottom: 1rem;
+      padding: 0 2px;
+    }
+    .news-section-tab {
+      font-family: 'IBM Plex Mono', ui-monospace, monospace;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--color-text-muted);
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 0.45rem 0 0.6rem;
+      margin-bottom: -1px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.14s ease, border-color 0.14s ease;
+    }
+    .news-section-tab:hover {
+      color: var(--color-text);
+    }
+    .news-section-tab.active {
+      color: var(--color-accent);
+      border-bottom-color: var(--color-accent);
+    }
+
     .news-hero {
       background: var(--color-bg-card);
       border: 0.5px solid var(--color-border);
@@ -240,6 +273,39 @@
       color: inherit;
     }
     .news-hero-link:hover .news-hero-title { color: var(--color-accent); }
+    .news-section-tabs {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--color-border);
+      margin-bottom: 1rem;
+      padding: 0 2px;
+    }
+    .news-section-tab {
+      font-family: 'IBM Plex Mono', ui-monospace, monospace;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--color-text-muted);
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 0.45rem 0 0.6rem;
+      margin-bottom: -1px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.14s ease, border-color 0.14s ease;
+    }
+    .news-section-tab:hover {
+      color: var(--color-text);
+    }
+    .news-section-tab.active {
+      color: var(--color-accent);
+      border-bottom-color: var(--color-accent);
+    }
+
     .news-hero {
       background: transparent !important;
       border: none !important;
@@ -712,6 +778,12 @@
           { id: "hamel_husain", name: "Hamel Husain", type: "rss", icon: "fas fa-feather", url: "https://hamel.dev/index.xml" },
           { id: "sebastian_raschka", name: "Sebastian Raschka", type: "rss", icon: "fas fa-brain", url: "https://magazine.sebastianraschka.com/feed" },
           { id: "latent_space", name: "Latent Space", type: "rss", icon: "fas fa-robot", url: "https://www.latent.space/feed" },
+          { id: "cisa_kev", name: "CISA KEV", type: "rss", icon: "fas fa-shield-halved", url: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog" },
+          { id: "gh_advisories", name: "GH Advisories", type: "rss", icon: "fab fa-github", url: "https://github.com/advisories" },
+          { id: "bleeping", name: "BleepingComputer", type: "rss", icon: "fas fa-shield-halved", url: "https://www.bleepingcomputer.com/feed/" },
+          { id: "thn_sec", name: "The Hacker News (Sec)", type: "rss", icon: "fas fa-shield-halved", url: "https://feeds.feedburner.com/TheHackersNews" },
+          { id: "sans_isc", name: "SANS ISC", type: "rss", icon: "fas fa-shield-halved", url: "https://isc.sans.edu/rssfeed.xml" },
+          { id: "schneier", name: "Schneier", type: "rss", icon: "fas fa-lock", url: "https://www.schneier.com/feed/atom/" },
         ],
       },
       github: {
@@ -1458,7 +1530,7 @@
       );
     }
 
-    function UnifiedFeed({ feeds, sectionColor, readUrls, markRead, pinnedUrls, togglePin, searchQuery, sourceFilter, hideRead, hidePinned, prevVisit }) {
+    function UnifiedFeed({ feeds, sectionColor, readUrls, markRead, pinnedUrls, togglePin, searchQuery, sourceFilter, sectionFilter, hideRead, hidePinned, prevVisit }) {
       const [allItems, setAllItems] = useState([]);
       const [loading, setLoading] = useState(true);
       const [error, setError] = useState(false);
@@ -1507,12 +1579,14 @@
       // shows all days even when a day is selected.
       var q = (searchQuery || "").toLowerCase();
       var s = sourceFilter || "";
+      var sec = sectionFilter || "all";
       var filteredForHisto = allItems;
-      if (q || s) {
+      if (q || s || sec !== "all") {
         filteredForHisto = allItems.filter(function(item) {
           var matchSearch = !q || item.title.toLowerCase().indexOf(q) !== -1 || item.source.toLowerCase().indexOf(q) !== -1;
           var matchSource = !s || item.source.indexOf(s) !== -1;
-          return matchSearch && matchSource;
+          var matchSection = sec === "all" || (Array.isArray(item.tags) && item.tags.indexOf(sec) !== -1);
+          return matchSearch && matchSource && matchSection;
         });
       }
       var filtered = filteredForHisto;
@@ -1692,7 +1766,7 @@
     const secChev = { fontSize: 14, color: "var(--color-text-tertiary)" };
     const secWrap = { marginBottom: "2rem" };
 
-    function Section({ id, section, readUrls, markRead, pinnedUrls, togglePin, searchQuery, sourceFilter, hideRead, hidePinned, prevVisit, hideHeader, onRemoveLang }) {
+    function Section({ id, section, readUrls, markRead, pinnedUrls, togglePin, searchQuery, sourceFilter, sectionFilter, hideRead, hidePinned, prevVisit, hideHeader, onRemoveLang }) {
       const [open, setOpen] = useState(true);
       const [refreshKey, setRefreshKey] = useState(0);
 
@@ -1713,7 +1787,7 @@
 
           {open && section.layout === "unified" && (
             <div key={refreshKey}>
-              <UnifiedFeed key={refreshKey} feeds={section.feeds} sectionColor={section.color} readUrls={readUrls} markRead={markRead} pinnedUrls={pinnedUrls} togglePin={togglePin} searchQuery={searchQuery} sourceFilter={sourceFilter} hideRead={hideRead} hidePinned={hidePinned} prevVisit={prevVisit} />
+              <UnifiedFeed key={refreshKey} feeds={section.feeds} sectionColor={section.color} readUrls={readUrls} markRead={markRead} pinnedUrls={pinnedUrls} togglePin={togglePin} searchQuery={searchQuery} sourceFilter={sourceFilter} sectionFilter={sectionFilter} hideRead={hideRead} hidePinned={hidePinned} prevVisit={prevVisit} />
             </div>
           )}
 
@@ -1832,6 +1906,14 @@
       const [globalKey, setGlobalKey] = useState(0);
       const [searchQuery, setSearchQuery] = useState('');
       const [sourceFilter, setSourceFilter] = useState('');
+      const [sectionFilter, setSectionFilter] = useState('all');
+      const SECTION_TABS = [
+        { id: 'all', label: 'All' },
+        { id: 'security', label: 'Security & CVEs' },
+        { id: 'ai', label: 'AI' },
+        { id: 'infra', label: 'Infra & DB' },
+        { id: 'eng', label: 'Engineering' },
+      ];
       const [hideRead, setHideRead] = useState(false);
       const [hidePinned, setHidePinned] = useState(false);
       const [filterOpen, setFilterOpen] = useState(false);
@@ -1954,9 +2036,25 @@
             </div>
           )}
 
+          <div className="news-section-tabs" role="tablist" aria-label="News sections">
+            {SECTION_TABS.map(function(tab) {
+              var active = sectionFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  className={"news-section-tab" + (active ? " active" : "")}
+                  onClick={() => setSectionFilter(tab.id)}
+                >{tab.label}</button>
+              );
+            })}
+          </div>
+
           <div className="news-layout news-layout-fill">
             <div className="news-main">
-              <Section key={"tech-" + globalKey} id="tech" section={SECTIONS.tech} readUrls={readUrls} markRead={markRead} pinnedUrls={pinnedUrls} togglePin={togglePin} searchQuery={searchQuery} sourceFilter={sourceFilter} hideRead={hideRead} hidePinned={hidePinned} prevVisit={prevVisit} hideHeader={true} />
+              <Section key={"tech-" + globalKey} id="tech" section={SECTIONS.tech} readUrls={readUrls} markRead={markRead} pinnedUrls={pinnedUrls} togglePin={togglePin} searchQuery={searchQuery} sourceFilter={sourceFilter} sectionFilter={sectionFilter} hideRead={hideRead} hidePinned={hidePinned} prevVisit={prevVisit} hideHeader={true} />
             </div>
             <aside className="news-rail">
               <div style={railHeadS}>
