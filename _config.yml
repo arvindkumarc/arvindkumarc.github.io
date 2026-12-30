@@ -2,7 +2,18 @@ title: Arvind
 repository: arvindkumarc/arvindkumarc.github.io
 github:
   is_user_page: true
-logo: images/195248.jpeg
+logo: images/avatar.png
 description: Bored by the everyday tasks that ‘becomes’ monotonous.
   Energetically embrace the unknown with confidence. Strive to automate the most repetitive ones.
 show_downloads: true
+
+collections:
+  lab:
+    output: false
+
+defaults:
+  - scope:
+      path: ""
+      type: "lab"
+    values:
+      layout: "lab"

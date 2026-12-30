@@ -1,0 +1,31 @@
+---
+layout: default
+---
+
+<article class="lab-article">
+  <a href="{{ page.back_url | default: '/lab/' | relative_url }}" class="lab-back">&larr; {{ page.back_label | default: 'Lab' }}</a>
+
+  <header class="lab-header">
+    {% if page.date %}
+      <time class="lab-meta" datetime="{{ page.date | date: '%Y-%m-%d' }}">{{ page.date | date: "%B %d, %Y" }}</time>
+    {% endif %}
+    <h1>{{ page.title }}</h1>
+    {% if page.summary %}
+      <p class="lab-lead">{{ page.summary }}</p>
+    {% endif %}
+    {% if page.demo_url or page.repo_url %}
+      <div class="lab-links">
+        {% if page.demo_url %}
+          <a href="{{ page.demo_url }}" target="_blank" rel="noopener noreferrer" class="lab-action-link">Live demo <i class="fas fa-external-link-alt fa-xs" aria-hidden="true"></i></a>
+        {% endif %}
+        {% if page.repo_url %}
+          <a href="{{ page.repo_url }}" target="_blank" rel="noopener noreferrer" class="lab-action-link lab-action-link--secondary">Source <i class="fab fa-github fa-xs" aria-hidden="true"></i></a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </header>
+
+  <div class="lab-body">
+    {{ content }}
+  </div>
+</article>

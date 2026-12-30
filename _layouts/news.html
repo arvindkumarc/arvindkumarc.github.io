@@ -9,25 +9,13 @@
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,600&display=swap" rel="stylesheet">
 
   <!-- Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
   <!-- Styles -->
   <link rel="stylesheet" href="{{ '/assets/css/main.css' | relative_url }}">
-
-  <!-- Theme detection -->
-  <script>
-    (function() {
-      var saved = localStorage.getItem('theme');
-      if (saved) {
-        document.documentElement.setAttribute('data-theme', saved);
-      } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-        document.documentElement.setAttribute('data-theme', 'dark');
-      }
-    })();
-  </script>
 
   <!-- React + Babel for the dashboard -->
   <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
@@ -36,13 +24,25 @@
 
   <style>
     /* Bridge CSS variables used by the dashboard */
+    /* Unified Original Theme: Sunlit Linen + Sage Editorial */
     :root {
-      --color-background-primary: var(--color-bg-card);
-      --color-background-secondary: var(--color-bg);
-      --color-text-primary: var(--color-text);
-      --color-text-tertiary: var(--color-text-muted);
-      --color-border-tertiary: var(--color-border);
+      --color-bg: #f5f2eb;
+      --color-bg-card: #ffffff;
+      --color-text: #1c1f1d;
+      --color-text-light: #4a514d;
+      --color-text-muted: #727975;
+      --color-accent: #1f5a53;
+      --color-accent-secondary: #15403b;
+      --color-accent-light: #e6edea;
+      --color-border: #e1ddd3;
+      --color-hover: #fbfaf7;
+      --color-background-primary: #f5f2eb;
+      --color-background-secondary: #ffffff;
+      --color-text-primary: #1c1f1d;
+      --color-text-tertiary: #727975;
+      --color-border-tertiary: #e1ddd3;
       --border-radius-lg: var(--radius-lg);
+      --font-display: 'Newsreader', Georgia, 'Times New Roman', serif;
     }
 
     /* Override scroll-reveal animation from main.css */
@@ -108,27 +108,28 @@
         overflow-y: auto;
         padding-right: 6px;
       }
-      /* Distinct scrollbars per column */
+      /* Subtle warm paper scrollbars per column */
       .news-main {
         scrollbar-width: thin;
-        scrollbar-color: var(--color-accent) transparent;
+        scrollbar-color: #d6cabd transparent;
       }
-      .news-main::-webkit-scrollbar { width: 8px; }
+      .news-main::-webkit-scrollbar { width: 6px; }
       .news-main::-webkit-scrollbar-thumb {
-        background: var(--color-accent);
-        border-radius: 4px;
+        background: #d6cabd;
+        border-radius: 3px;
       }
       .news-main::-webkit-scrollbar-track { background: transparent; }
 
       .news-rail {
         scrollbar-width: thin;
-        scrollbar-color: #1D9E75 transparent;
+        scrollbar-color: #d6cabd transparent;
+        border-left: 1px solid var(--color-border);
+        padding-left: 1.5rem;
       }
-      .news-rail::-webkit-scrollbar { width: 6px; }
+      .news-rail::-webkit-scrollbar { width: 5px; }
       .news-rail::-webkit-scrollbar-thumb {
-        background: #1D9E75;
+        background: #d6cabd;
         border-radius: 3px;
-        opacity: 0.6;
       }
       .news-rail::-webkit-scrollbar-track { background: transparent; }
     }
@@ -239,56 +240,61 @@
       color: inherit;
     }
     .news-hero-link:hover .news-hero-title { color: var(--color-accent); }
+    .news-hero {
+      background: transparent !important;
+      border: none !important;
+      border-radius: 0 !important;
+      padding: 0.5rem 0 0 !important;
+      box-shadow: none !important;
+    }
     .news-hero-title {
       display: block;
-      font-family: Georgia, 'Times New Roman', serif;
+      font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
       font-style: normal;
-      font-weight: 700;
-      font-size: 34px;
-      line-height: 1.1;
-      letter-spacing: -0.5px;
+      font-weight: 600;
+      font-size: clamp(30px, 3.2vw, 44px);
+      line-height: 1.08;
+      letter-spacing: -0.028em;
       text-transform: none;
-      margin: 0 0 10px;
+      margin: 0 0 12px;
       padding: 0;
-      color: var(--color-text-primary);
+      color: var(--color-text);
       background: transparent;
       border: none;
       border-radius: 0;
       transition: color 0.15s ease;
-    }
-    .news-hero-title::first-letter {
-      font-family: Georgia, 'Times New Roman', serif;
-      font-weight: 700;
-      font-style: normal;
-      font-size: 3.4em;
-      float: left;
-      line-height: 0.88;
-      margin: 6px 8px 0 0;
-      color: var(--color-text-primary);
     }
     .news-hero-link.is-read .news-hero-title { opacity: 0.55; }
     .news-hero-secondary {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 18px;
-      padding-top: 14px;
-      margin-top: 14px;
-      border-top: 0.5px solid var(--color-border-tertiary);
+      padding-top: 20px;
+      margin-top: 20px;
+      border-top: none;
     }
     .news-hero-secondary > a {
       display: block;
       text-decoration: none;
       color: inherit;
       min-width: 0;
+      padding: 18px 20px;
+      background: #ffffff;
+      border: none;
+      transition: background-color 0.14s ease;
+    }
+    .news-hero-secondary > a:hover {
+      background: #fbfaf7;
     }
     .news-hero-sec-title {
-      font-family: Georgia, 'Times New Roman', serif;
+      font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
       font-style: normal;
       font-weight: 600;
-      font-size: 15px;
-      line-height: 1.3;
+      font-size: 17px;
+      line-height: 1.28;
+      letter-spacing: -0.015em;
       margin: 0 0 6px;
-      color: var(--color-text-primary);
+      color: var(--color-text);
       transition: color 0.15s ease;
     }
     .news-hero-secondary > a:hover .news-hero-sec-title { color: var(--color-accent); }
@@ -297,22 +303,20 @@
       font-family: 'IBM Plex Mono', ui-monospace, monospace;
       font-size: 10px;
       font-variant-numeric: tabular-nums;
-      color: var(--color-text-tertiary);
-      letter-spacing: 1px;
-      margin-bottom: 4px;
-      opacity: 0.7;
+      color: var(--color-accent);
+      letter-spacing: 0.1em;
+      margin-bottom: 5px;
     }
     @media (max-width: 768px) {
       .news-hero-title { font-size: 26px; }
-      .news-hero-title::first-letter { font-size: 3.4em; }
-      .news-hero-secondary { grid-template-columns: 1fr; gap: 14px; }
+      .news-hero-secondary { grid-template-columns: 1fr; gap: 16px; }
     }
 
     .news-wire-divider {
       display: flex;
       align-items: center;
       gap: 14px;
-      margin: 22px 0 14px;
+      margin: 28px 0 10px;
     }
     .news-wire-divider::before, .news-wire-divider::after {
       content: "";
@@ -322,45 +326,147 @@
     }
     .news-wire-label {
       font-family: 'IBM Plex Mono', ui-monospace, monospace;
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 2.6px;
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.18em;
       text-transform: uppercase;
-      color: var(--color-text-tertiary);
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .news-wire-label::before, .news-wire-label::after {
-      content: "▒";
-      font-size: 8px;
-      opacity: 0.4;
-      letter-spacing: 0;
+      color: var(--color-accent);
     }
 
     .news-firehose-columns {
-      column-count: 2;
-      column-gap: 28px;
-      column-rule: 0.5px solid var(--color-border-tertiary);
+      display: flex;
+      flex-direction: column;
+      max-width: none;
     }
-    .news-firehose-columns > a {
-      break-inside: avoid;
-      -webkit-column-break-inside: avoid;
-      page-break-inside: avoid;
+    .news-firehose-columns > a:hover,
+    .news-wire-stream > a:hover,
+    .news-spread-lead > a:hover,
+    .news-spread-side > a:hover {
+      background: #f7efe6;
+      border-radius: 4px;
+      padding-left: 10px !important;
+      padding-right: 10px !important;
+      margin-left: -10px;
+      margin-right: -10px;
+    }
+    .news-firehose-columns > a,
+    .news-wire-stream > a {
       display: block;
-      padding-top: 12px !important;
-      padding-bottom: 12px !important;
-    }
-    @media (max-width: 980px) {
-      .news-firehose-columns { column-count: 1; column-rule: none; }
+      padding-top: 16px !important;
+      padding-bottom: 16px !important;
+      border-bottom: 1px solid #e6dcd0 !important;
+      transition: background-color 0.14s ease;
     }
 
-    /* Broadsheet headlines in the main column (skips GitHub rail) */
+    /* Asymmetric magazine spread right below THE WIRE (no grid lines) */
+    .news-wire-spread {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 20px;
+      padding: 8px 0 20px;
+      margin-bottom: 6px;
+      border-bottom: none;
+      align-items: stretch;
+    }
+    .news-spread-lead > a {
+      display: block;
+      height: 100%;
+      padding: 22px 24px !important;
+      background: #e6edea;
+      border: none !important;
+      transition: background-color 0.14s ease;
+    }
+    .news-spread-lead > a:hover {
+      background: #dde6e2;
+      margin: 0 !important;
+      padding: 22px 24px !important;
+    }
+    .news-spread-lead .article-title {
+      font-size: 27px !important;
+      line-height: 1.18 !important;
+      letter-spacing: -0.02em !important;
+      margin-bottom: 10px !important;
+    }
+    .news-spread-side {
+      border-left: none;
+      padding-left: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .news-spread-side > a {
+      display: block;
+      padding: 14px 18px !important;
+      background: #ffffff;
+      border: none !important;
+      transition: background-color 0.14s ease;
+    }
+    .news-spread-side > a:hover {
+      background: #fbfaf7;
+      margin: 0 !important;
+      padding: 14px 18px !important;
+    }
+    .news-spread-side .article-title {
+      font-size: 17.5px !important;
+      line-height: 1.28 !important;
+    }
+    .news-spread-side .article-desc {
+      display: none !important;
+    }
+
+    /* Surface-contrast 3-column grid (zero lines between cards) */
+    .news-wire-stream {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      align-items: stretch;
+    }
+    .news-wire-stream > a {
+      display: block;
+      padding: 18px 20px !important;
+      background: #ffffff;
+      border: none !important;
+      border-bottom: none !important;
+      border-left: none !important;
+      transition: background-color 0.14s ease;
+    }
+    .news-wire-stream > a:hover {
+      background: #fbfaf7;
+      border-radius: 0;
+      margin: 0;
+      padding: 18px 20px !important;
+    }
+    .news-wire-stream .article-title {
+      font-size: 17.5px !important;
+      line-height: 1.26 !important;
+    }
+    @media (max-width: 1120px) {
+      .news-wire-stream {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 820px) {
+      .news-hero-secondary {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .news-wire-spread {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+      .news-wire-stream {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Editorial serif headlines in the main reading stream */
     .news-main .article-title {
-      font-family: Georgia, 'Times New Roman', serif !important;
+      font-family: 'Newsreader', Georgia, 'Times New Roman', serif !important;
       font-style: normal !important;
       font-weight: 600 !important;
-      font-size: 15px !important;
+      font-size: 20px !important;
+      line-height: 1.28 !important;
+      letter-spacing: -0.015em !important;
       line-height: 1.32 !important;
       letter-spacing: -0.1px !important;
       color: var(--color-text-primary) !important;
@@ -1288,25 +1394,6 @@
       );
     }
 
-    function toRoman(n) {
-      var nums = [1000,900,500,400,100,90,50,40,10,9,5,4,1];
-      var syms = ["M","CM","D","CD","C","XC","L","XL","X","IX","V","IV","I"];
-      var r = "";
-      for (var i = 0; i < nums.length; i++) {
-        while (n >= nums[i]) { r += syms[i]; n -= nums[i]; }
-      }
-      return r || "I";
-    }
-    function computeVolume() {
-      // Epoch: 2025-11-01 — when Doomscroll launched.
-      var epoch = new Date(2025, 10, 1).getTime();
-      var days = Math.floor((Date.now() - epoch) / 86400000) + 1;
-      if (days < 1) days = 1;
-      var vol = Math.floor((days - 1) / 365) + 1;
-      var no = ((days - 1) % 365) + 1;
-      return { vol: toRoman(vol), no: no };
-    }
-
     function UnifiedFeed({ feeds, sectionColor, readUrls, markRead, pinnedUrls, togglePin, searchQuery, sourceFilter, hideRead, hidePinned, prevVisit }) {
       const [allItems, setAllItems] = useState([]);
       const [loading, setLoading] = useState(true);
@@ -1491,18 +1578,21 @@
       ) : null;
 
       var unpinnedEls = renderItems.slice(pinnedItems.length);
+      var showSpread = !q && unpinnedEls.length >= 4;
+      var wireContent = null;
+      if (showSpread) {
+        wireContent = React.createElement(React.Fragment, { key: "firehose-editorial" },
+          React.createElement("div", { className: "news-wire-spread" },
+            React.createElement("div", { className: "news-spread-lead" }, unpinnedEls[0]),
+            React.createElement("div", { className: "news-spread-side" }, unpinnedEls.slice(1, 4))
+          ),
+          unpinnedEls.length > 4 && React.createElement("div", { className: "news-wire-stream" }, unpinnedEls.slice(4))
+        );
+      } else if (unpinnedEls.length > 0) {
+        wireContent = React.createElement("div", { className: "news-firehose-columns", key: "firehose" }, unpinnedEls);
+      }
 
       return React.createElement("div", null,
-        !loading && allItems.length > 0 && React.createElement(Histogram, {
-          items: filteredForHisto,
-          sectionColor: sectionColor,
-          selectedDay: selectedDay,
-          onSelectDay: setSelectedDay,
-          days: 30,
-          newCount: newCount,
-          prevVisit: prevVisit,
-          onJumpNew: jumpToFirstNew,
-        }),
         !loading && heroes.length > 0 && React.createElement(TodayCard, {
           items: heroes,
           readUrls: readUrls,
@@ -1522,7 +1612,7 @@
         error && React.createElement("p", { style: errS }, "Couldn\u2019t load \u2014 try refreshing"),
         !loading && !error && allVisible.length === 0 && React.createElement("p", { style: emptyS }, "No items found"),
         !loading && pinnedEls,
-        !loading && unpinnedEls.length > 0 && React.createElement("div", { className: "news-firehose-columns", key: "firehose" }, unpinnedEls),
+        !loading && wireContent,
         !loading && allVisible.length > 0 && React.createElement("p", { style: countS }, allVisible.length + " items" + (q ? " matching \u201C" + searchQuery + "\u201D" : "")),
         loadMoreBtn,
         !loading && React.createElement("p", { style: shortcutsS }, "j/k: navigate \u00B7 o/Enter: open")
@@ -1574,9 +1664,9 @@
       );
     }
 
-    const headerBar = { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 16, flexWrap: "wrap", marginBottom: "0.6rem", paddingBottom: "0.4rem", borderBottom: "0.5px solid var(--color-border-tertiary)" };
-    const headerLeftS = { display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", minWidth: 0 };
-    const headerH1 = { margin: 0, fontSize: 22, fontWeight: 700, color: "var(--color-text-primary)", letterSpacing: "-0.4px", fontFamily: "Georgia, 'Times New Roman', serif", fontStyle: "italic" };
+    const headerBar = { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap", marginBottom: "1.25rem", paddingBottom: "0.75rem", borderBottom: "1px solid var(--color-border)" };
+    const headerLeftS = { display: "flex", alignItems: "center", gap: 10, minWidth: 0 };
+    const headerH1 = { margin: 0, fontSize: 25, fontWeight: 600, color: "#1d1c1a", letterSpacing: "-0.025em", fontFamily: "'Newsreader', Georgia, 'Times New Roman', serif", fontStyle: "italic" };
     const headerIcon = { fontSize: 18, marginRight: 6, verticalAlign: -1, color: "var(--color-accent)", fontStyle: "normal" };
     const headerTag = { margin: 0, fontSize: 12, color: "var(--color-text-muted)", fontStyle: "italic", fontFamily: "Georgia, 'Times New Roman', serif" };
     const headerSub = { margin: 0, fontSize: 11, color: "var(--color-text-tertiary)", textTransform: "uppercase", letterSpacing: "1.3px", fontFamily: "'IBM Plex Mono', ui-monospace, monospace", fontWeight: 500, fontVariantNumeric: "tabular-nums" };
@@ -1587,7 +1677,7 @@
     const colophonSocialsS = { display: "inline-flex", gap: 12, alignItems: "center" };
     const colophonLinkS = { color: "var(--color-text-tertiary)", textDecoration: "none", fontSize: 14, display: "inline-flex", alignItems: "center" };
     const railTitleS = { margin: 0, fontSize: 11, color: "var(--color-text-tertiary)", textTransform: "uppercase", letterSpacing: "1.3px", fontFamily: "'IBM Plex Mono', ui-monospace, monospace", fontWeight: 500, display: "flex", alignItems: "center", gap: 6 };
-    const railTitleIconS = { fontSize: 12, color: "#1D9E75" };
+    const railTitleIconS = { fontSize: 12, color: "#1f5a53" };
     const railHeadS = { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 10 };
     const addLangCompactBtnS = { display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, padding: "3px 8px", borderRadius: 6, border: "0.5px dashed var(--color-border)", background: "transparent", color: "var(--color-text-muted)", cursor: "pointer", fontFamily: "inherit" };
 
@@ -1676,7 +1766,6 @@
     function App() {
       const [lastRefresh, setLastRefresh] = useState(new Date());
       const [globalKey, setGlobalKey] = useState(0);
-      const volume = computeVolume();
       const [searchQuery, setSearchQuery] = useState('');
       const [sourceFilter, setSourceFilter] = useState('');
       const [hideRead, setHideRead] = useState(false);
@@ -1721,16 +1810,9 @@
               <a href={"{{ '/' | relative_url }}"} className="news-dash-btn" title="Back to home" aria-label="Back to home" style={iconBtnS}>
                 <i className="fas fa-arrow-left" aria-hidden="true" />
               </a>
-              <h1 style={headerH1}>
-                <i className="fas fa-infinity" style={headerIcon} aria-hidden="true" />
-                Doomscroll
-              </h1>
-              <span style={headerDividerS}>·</span>
-              <p style={headerTag}>the algorithm-free firehose</p>
+              <h1 style={headerH1}>Doomscroll</h1>
             </div>
             <div style={headerRightS}>
-              <span className="news-volume" title="Days since Doomscroll launched">Vol. {volume.vol} · No. {volume.no}</span>
-              <span style={headerDividerS}>·</span>
               <p style={headerSub}>
                 {lastRefresh.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })} · {lastRefresh.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
               </p>
@@ -1786,9 +1868,6 @@
                   </div>
                 )}
               </span>
-              <button onClick={() => window.toggleNewsTheme()} className="news-dash-btn" title="Toggle theme" aria-label="Toggle theme" style={iconBtnS}>
-                <i className="fas fa-circle-half-stroke" aria-hidden="true" />
-              </button>
               <button onClick={refreshAll} className="news-dash-btn" title="Refresh all" aria-label="Refresh all" style={iconBtnS}>
                 <i className="fas fa-rotate-right" aria-hidden="true" />
               </button>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LGTM Bait</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a href="/lab/" class="topbar-link">&larr; Lab</a>
+    <span class="topbar-title">LGTM Bait</span>
+    <a href="./readme/" class="topbar-link">README</a>
+  </header>
+
+  <main class="app" id="app">
+    <section id="screen-start" class="screen screen--center">
+      <h1>LGTM Bait</h1>
+      <p class="start-copy">You're the last reviewer before merge. Twelve PRs. Go.</p>
+      <button id="btn-start" class="btn btn--primary" type="button">Start</button>
+    </section>
+
+    <section id="screen-review" class="screen" hidden>
+      <div class="review-meta">
+        <span id="progress-text" class="mono">1 / 12</span>
+        <span id="timer-text" class="mono">0:00</span>
+      </div>
+
+      <article class="pr-card">
+        <div class="pr-header">
+          <h2 id="pr-title" class="pr-title"></h2>
+          <span id="pr-lang" class="pr-lang mono"></span>
+        </div>
+        <div id="pr-description" class="pr-description"></div>
+        <div id="pr-diff" class="diff-view" role="region" aria-label="Code diff"></div>
+      </article>
+
+      <div class="review-actions">
+        <button id="btn-approve" class="btn btn--approve" type="button">
+          Approve <kbd>A</kbd>
+        </button>
+        <button id="btn-reject" class="btn btn--reject" type="button">
+          Request changes <kbd>R</kbd>
+        </button>
+      </div>
+    </section>
+
+    <section id="screen-reveal" class="screen" hidden>
+      <div class="reveal-header">
+        <p id="reveal-kicker" class="reveal-kicker mono">0 point difference</p>
+        <h1 id="swing-headline" class="swing-number">You didn't take the bait</h1>
+        <p id="swing-detail" class="reveal-sub"></p>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <span class="stat-label">Buggy PRs approved (baited)</span>
+          <strong id="stat-with" class="stat-value mono">0/3 (0%)</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Buggy PRs approved (plain)</span>
+          <strong id="stat-without" class="stat-value mono">0/3 (0%)</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">False reject rate (clean blocked)</span>
+          <strong id="stat-false-reject" class="stat-value mono">0/6 (0%)</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">ICSE 2027 paper (70B models)</span>
+          <strong class="stat-value mono">+14 to 15 pts</strong>
+        </div>
+      </div>
+
+      <p class="honest-note">Three diffs per group. This is a party trick, not a study.</p>
+
+      <div class="reveal-actions">
+        <button id="btn-play-again" class="btn btn--primary" type="button">Play again</button>
+        <button id="btn-copy" class="btn btn--secondary" type="button">Copy result</button>
+        <span id="copy-status" class="copy-status mono" aria-live="polite"></span>
+      </div>
+
+      <h2 class="breakdown-heading">All twelve diffs</h2>
+      <ol id="breakdown-list" class="breakdown-list" role="list"></ol>
+    </section>
+  </main>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
