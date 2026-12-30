@@ -23,6 +23,8 @@ const BROWSER_HEADERS = {
 
 const KV_KEY = 'feeds-blob';
 const STATUS_KV_KEY = 'feeds-status';
+const TRENDING_KV_KEY = 'gh-trending';
+const TRENDING_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 const REFRESH_INTERVAL_MS = 15 * 60 * 1000;
 const MAX_AGE_MS = 90 * 24 * 60 * 60 * 1000;
 const MAX_ITEMS = 10000;
@@ -93,6 +95,13 @@ const BATCH_AI_AUTHORS_RSS = [
 const DEVTO_TAGS = ['ai', 'programming', 'devops'];
 const DEVTO_MIN_REACTIONS = 40;
 const BATCH_COUNT = 3;
+
+const GH_TRENDING_FEEDS = [
+  { lang: 'Python', slug: 'python' },
+  { lang: 'JavaScript', slug: 'javascript' },
+  { lang: 'AI / ML', slug: 'jupyter-notebook' },
+  { lang: 'All Languages', slug: 'unknown' },
+];
 
 // --- Tiny RSS/Atom parser (regex-based; runs without DOMParser) ---
 function decodeEntities(s) {
@@ -514,7 +523,7 @@ async function refreshBlob(env, batchIndex) {
       ...BATCH_ENGINEERING_RSS.map((f) => fetchRSSFeed(f, statusMap)),
     ];
   } else {
-    tasks = BATCH_AI_AUTHORS_RSS.map((f) => fetchRSSFeed(f, statusMap));
+    tasks = [refreshTrending(env), ...BATCH_AI_AUTHORS_RSS.map((f) => fetchRSSFeed(f, statusMap))];
   }
 
   console.log(`[refresh] running batch=${batch}`);
@@ -602,6 +611,76 @@ async function refreshBlob(env, batchIndex) {
     env.FEEDS_KV.put(STATUS_KV_KEY, JSON.stringify(statusBlob)),
   ]);
   return blob;
+}
+
+async function refreshTrending(env) {
+  const existing = await env.FEEDS_KV.get(TRENDING_KV_KEY, 'json').catch(() => null);
+  const byUrl = new Map();
+  for (const r of (existing && existing.repos) || []) {
+    if (r && r.url) byUrl.set(normalizeUrl(r.url), r);
+  }
+
+  const nowIso = new Date().toISOString();
+  const today = nowIso.slice(0, 10);
+
+  await Promise.all(
+    GH_TRENDING_FEEDS.map(async ({ lang, slug }) => {
+      const url = `https://mshibanami.github.io/GitHubTrendingRSS/daily/${slug}.xml`;
+      try {
+        const res = await fetch(url, { headers: BROWSER_HEADERS, cf: { cacheTtl: 1800 } });
+        if (!res.ok) return;
+        const xml = await res.text();
+        const items = parseRSS(xml, lang, 15);
+        for (const it of items) {
+          if (!it.url || !it.title) continue;
+          const key = normalizeUrl(it.url);
+          const prev = byUrl.get(key);
+          if (prev) {
+            prev.lastSeen = nowIso;
+            if (!Array.isArray(prev.days)) prev.days = [today];
+            else if (!prev.days.includes(today)) prev.days.push(today);
+            if (!prev.description && it.description) prev.description = it.description;
+          } else {
+            byUrl.set(key, {
+              url: it.url,
+              name: it.title.replace(/^https?:\/\/github\.com\//, '').trim(),
+              lang,
+              description: it.description || undefined,
+              firstSeen: nowIso,
+              lastSeen: nowIso,
+              days: [today],
+            });
+          }
+        }
+      } catch (e) {
+        console.log(`[trending] ${lang} err ${e.message}`);
+      }
+    }),
+  );
+
+  const cutoff = Date.now() - TRENDING_MAX_AGE_MS;
+  const repos = Array.from(byUrl.values())
+    .filter((r) => r.lastSeen && new Date(r.lastSeen).getTime() >= cutoff)
+    .sort((a, b) => new Date(b.lastSeen) - new Date(a.lastSeen) || new Date(b.firstSeen) - new Date(a.firstSeen));
+
+  const blob = { repos, lastRefresh: nowIso };
+  await env.FEEDS_KV.put(TRENDING_KV_KEY, JSON.stringify(blob));
+  return blob;
+}
+
+async function handleTrending(request, env) {
+  const headers = corsHeaders(request);
+  let data = await env.FEEDS_KV.get(TRENDING_KV_KEY, 'json').catch(() => null);
+  if (!data || !Array.isArray(data.repos) || data.repos.length === 0) {
+    data = await refreshTrending(env).catch(() => ({ repos: [], lastRefresh: null }));
+  }
+  return new Response(JSON.stringify(data), {
+    headers: {
+      ...headers,
+      'Content-Type': 'application/json',
+      'Cache-Control': 'public, max-age=300',
+    },
+  });
 }
 
 async function handleHealth(request, env) {
@@ -755,6 +834,9 @@ export default {
     }
     if (url.pathname === '/health') {
       return handleHealth(request, env);
+    }
+    if (url.pathname === '/trending') {
+      return handleTrending(request, env);
     }
     return handleProxy(request);
   },

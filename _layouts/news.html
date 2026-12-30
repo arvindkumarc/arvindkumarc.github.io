@@ -303,6 +303,52 @@
       font-size: 10px;
     }
 
+    .news-trend-tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--color-border);
+      padding-bottom: 0;
+    }
+    .news-trend-tab {
+      font-family: 'IBM Plex Mono', ui-monospace, monospace;
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--color-text-muted);
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 4px 0 6px;
+      margin-bottom: -1px;
+      cursor: pointer;
+    }
+    .news-trend-tab.active {
+      color: var(--color-accent);
+      border-bottom-color: var(--color-accent);
+    }
+    .news-trend-badge {
+      font-family: 'IBM Plex Mono', ui-monospace, monospace;
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 1px 5px;
+      border-radius: 3px;
+      margin-left: auto;
+      flex-shrink: 0;
+    }
+    .news-trend-badge--new {
+      color: #15403b;
+      background: #e6edea;
+    }
+    .news-trend-badge--streak {
+      color: var(--color-text-muted);
+      background: transparent;
+      font-weight: 500;
+    }
+
     .news-hero {
       background: var(--color-bg-card);
       border: 0.5px solid var(--color-border);
@@ -2164,6 +2210,17 @@
       const [sectionFilter, setSectionFilter] = useState('all');
       const [healthInfo, setHealthInfo] = useState(null);
       const [feedMeta, setFeedMeta] = useState({ lastRefresh: null, newCounts: {} });
+      const [trendRange, setTrendRange] = useState("today");
+      const [trendRepos, setTrendRepos] = useState(null);
+
+      useEffect(() => {
+        fetch("https://rss-proxy.arvindc.workers.dev/trending")
+          .then((r) => (r.ok ? r.json() : null))
+          .then((data) => {
+            if (data && Array.isArray(data.repos)) setTrendRepos(data.repos);
+          })
+          .catch(() => null);
+      }, [globalKey]);
       const SECTION_TABS = [
         { id: 'all', label: 'All' },
         { id: 'security', label: 'Security & CVEs' },
@@ -2346,7 +2403,81 @@
                 </p>
                 <AddLanguage onAdd={addLang} compact={true} />
               </div>
-              <Section key={"github-" + globalKey} id="github" section={ghSection} readUrls={readUrls} markRead={markRead} pinnedUrls={pinnedUrls} togglePin={togglePin} searchQuery={searchQuery} sourceFilter={sourceFilter} hideRead={hideRead} hidePinned={hidePinned} prevVisit={prevVisit} hideHeader={true} onRemoveLang={removeLang} />
+              <div className="news-trend-tabs" role="tablist" aria-label="Trending timeframe">
+                {[["today", "Today"], ["7d", "7d"], ["30d", "30d"]].map(function(pair) {
+                  var active = trendRange === pair[0];
+                  return (
+                    <button
+                      key={pair[0]}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      className={"news-trend-tab" + (active ? " active" : "")}
+                      onClick={() => setTrendRange(pair[0])}
+                    >{pair[1]}</button>
+                  );
+                })}
+              </div>
+              {trendRepos && trendRepos.length > 0 ? (
+                <div>
+                  {["Python", "JavaScript", "AI / ML", "All Languages"].map(function(langName) {
+                    var cutoffMs = trendRange === "today" ? 36 * 3600000 : trendRange === "7d" ? 7 * 86400000 : 30 * 86400000;
+                    var nowMs = Date.now();
+                    var list = trendRepos.filter(function(r) {
+                      if (r.lang !== langName) return false;
+                      var ls = r.lastSeen ? new Date(r.lastSeen).getTime() : 0;
+                      return nowMs - ls <= cutoffMs;
+                    }).slice(0, 12);
+                    if (list.length === 0) return null;
+                    return (
+                      <div key={langName} style={{ marginBottom: 14 }}>
+                        <p style={{ margin: "0 0 6px", fontSize: 12, fontWeight: 600, color: "var(--color-text-light)" }}>
+                          {langName} <span style={{ fontWeight: 400, color: "var(--color-text-muted)", fontSize: 11 }}>{list.length}</span>
+                        </p>
+                        {list.map(function(r) {
+                          var daysCount = Array.isArray(r.days) ? r.days.length : 1;
+                          return (
+                            <a
+                              key={r.url}
+                              href={r.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title={r.description || r.name}
+                              style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 0", borderBottom: "1px solid var(--color-border)", textDecoration: "none", color: "var(--color-text)", fontSize: 13 }}
+                            >
+                              <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>{r.name}</span>
+                              {daysCount === 1
+                                ? <span className="news-trend-badge news-trend-badge--new">New</span>
+                                : <span className="news-trend-badge news-trend-badge--streak">{daysCount}d</span>
+                              }
+                            </a>
+                          );
+                        })}
+                      </div>
+                    );
+                  })}
+                  {customLangs.length > 0 && customLangs.map(function(langObj) {
+                    return (
+                      <FeedColumn
+                        key={"custom-" + langObj.id + "-" + globalKey}
+                        feed={langObj}
+                        sectionColor={SECTIONS.github.color}
+                        readUrls={readUrls}
+                        markRead={markRead}
+                        pinnedUrls={pinnedUrls}
+                        togglePin={togglePin}
+                        prevVisit={prevVisit}
+                        onRemoveLang={removeLang}
+                        searchQuery={searchQuery}
+                        hideRead={hideRead}
+                        hidePinned={hidePinned}
+                      />
+                    );
+                  })}
+                </div>
+              ) : (
+                <Section key={"github-" + globalKey} id="github" section={ghSection} readUrls={readUrls} markRead={markRead} pinnedUrls={pinnedUrls} togglePin={togglePin} searchQuery={searchQuery} sourceFilter={sourceFilter} hideRead={hideRead} hidePinned={hidePinned} prevVisit={prevVisit} hideHeader={true} onRemoveLang={removeLang} />
+              )}
             </aside>
           </div>
 
