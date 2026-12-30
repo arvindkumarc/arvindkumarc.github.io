@@ -269,6 +269,40 @@
       color: #9c3d35;
     }
 
+    .news-fresh-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 14px;
+      margin-bottom: 14px;
+      background: #e6edea;
+      font-family: 'IBM Plex Mono', ui-monospace, monospace;
+      font-size: 11px;
+      color: #15403b;
+      letter-spacing: 0.04em;
+    }
+    .news-fresh-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      font-family: inherit;
+      font-size: inherit;
+      font-weight: 600;
+      color: #1f5a53;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .news-fresh-btn:hover {
+      color: #15403b;
+    }
+    .news-tab-count {
+      opacity: 0.72;
+      margin-left: 5px;
+      font-size: 10px;
+    }
+
     .news-hero {
       background: var(--color-bg-card);
       border: 0.5px solid var(--color-border);
@@ -362,6 +396,40 @@
     }
     .news-health-link.has-fail {
       color: #9c3d35;
+    }
+
+    .news-fresh-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 14px;
+      margin-bottom: 14px;
+      background: #e6edea;
+      font-family: 'IBM Plex Mono', ui-monospace, monospace;
+      font-size: 11px;
+      color: #15403b;
+      letter-spacing: 0.04em;
+    }
+    .news-fresh-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      font-family: inherit;
+      font-size: inherit;
+      font-weight: 600;
+      color: #1f5a53;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .news-fresh-btn:hover {
+      color: #15403b;
+    }
+    .news-tab-count {
+      opacity: 0.72;
+      margin-left: 5px;
+      font-size: 10px;
     }
 
     .news-hero {
@@ -1101,6 +1169,7 @@
         var res = await fetch(AGGREGATED_URL);
         if (!res.ok) return [];
         var data = await res.json();
+        if (data && data.lastRefresh) window._newsLastRefresh = data.lastRefresh;
         var items = (data && data.items) || [];
         return items.filter(withinMaxAge);
       } catch (e) {
@@ -1671,7 +1740,7 @@
       );
     }
 
-    function UnifiedFeed({ feeds, sectionColor, readUrls, markRead, pinnedUrls, togglePin, searchQuery, sourceFilter, sectionFilter, hideRead, hidePinned, prevVisit }) {
+    function UnifiedFeed({ feeds, sectionColor, readUrls, markRead, pinnedUrls, togglePin, searchQuery, sourceFilter, sectionFilter, hideRead, hidePinned, prevVisit, onFeedMeta }) {
       const [allItems, setAllItems] = useState([]);
       const [loading, setLoading] = useState(true);
       const [error, setError] = useState(false);
@@ -1707,6 +1776,21 @@
               return new Date(b.date) - new Date(a.date);
             });
             setAllItems(sorted);
+            if (onFeedMeta) {
+              var counts = { all: 0, security: 0, ai: 0, infra: 0, eng: 0 };
+              for (var i = 0; i < sorted.length; i++) {
+                var it = sorted[i];
+                if (!isNewItem(it, prevVisit)) continue;
+                counts.all++;
+                if (Array.isArray(it.tags)) {
+                  for (var j = 0; j < it.tags.length; j++) {
+                    var tg = it.tags[j];
+                    if (counts[tg] !== undefined) counts[tg]++;
+                  }
+                }
+              }
+              onFeedMeta({ lastRefresh: window._newsLastRefresh || null, newCounts: counts });
+            }
             setLoading(false);
           })
           .catch(function() {
@@ -1872,6 +1956,14 @@
       }
 
       return React.createElement("div", null,
+        !loading && newCount > 0 && React.createElement("div", { className: "news-fresh-bar" },
+          React.createElement("span", null, newCount + (newCount === 1 ? " new story" : " new stories") + " since your last visit"),
+          React.createElement("button", {
+            type: "button",
+            className: "news-fresh-btn",
+            onClick: jumpToFirstNew,
+          }, "Jump to latest \u2193")
+        ),
         !loading && heroes.length > 0 && React.createElement(TodayCard, {
           items: heroes,
           readUrls: readUrls,
@@ -1907,7 +1999,7 @@
     const secChev = { fontSize: 14, color: "var(--color-text-tertiary)" };
     const secWrap = { marginBottom: "2rem" };
 
-    function Section({ id, section, readUrls, markRead, pinnedUrls, togglePin, searchQuery, sourceFilter, sectionFilter, hideRead, hidePinned, prevVisit, hideHeader, onRemoveLang }) {
+    function Section({ id, section, readUrls, markRead, pinnedUrls, togglePin, searchQuery, sourceFilter, sectionFilter, hideRead, hidePinned, prevVisit, hideHeader, onRemoveLang, onFeedMeta }) {
       const [open, setOpen] = useState(true);
       const [refreshKey, setRefreshKey] = useState(0);
 
@@ -1928,7 +2020,7 @@
 
           {open && section.layout === "unified" && (
             <div key={refreshKey}>
-              <UnifiedFeed key={refreshKey} feeds={section.feeds} sectionColor={section.color} readUrls={readUrls} markRead={markRead} pinnedUrls={pinnedUrls} togglePin={togglePin} searchQuery={searchQuery} sourceFilter={sourceFilter} sectionFilter={sectionFilter} hideRead={hideRead} hidePinned={hidePinned} prevVisit={prevVisit} />
+              <UnifiedFeed key={refreshKey} feeds={section.feeds} sectionColor={section.color} readUrls={readUrls} markRead={markRead} pinnedUrls={pinnedUrls} togglePin={togglePin} searchQuery={searchQuery} sourceFilter={sourceFilter} sectionFilter={sectionFilter} hideRead={hideRead} hidePinned={hidePinned} prevVisit={prevVisit} onFeedMeta={onFeedMeta} />
             </div>
           )}
 
@@ -2049,6 +2141,7 @@
       const [sourceFilter, setSourceFilter] = useState('');
       const [sectionFilter, setSectionFilter] = useState('all');
       const [healthInfo, setHealthInfo] = useState(null);
+      const [feedMeta, setFeedMeta] = useState({ lastRefresh: null, newCounts: {} });
       const SECTION_TABS = [
         { id: 'all', label: 'All' },
         { id: 'security', label: 'Security & CVEs' },
@@ -2120,7 +2213,9 @@
             </div>
             <div style={headerRightS}>
               <p style={headerSub}>
-                {lastRefresh.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })} · {lastRefresh.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                {feedMeta.lastRefresh
+                  ? "Updated " + timeAgo(feedMeta.lastRefresh)
+                  : lastRefresh.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}
               </p>
               <button
                 onClick={() => setSearchOpen(function(v) { return !v; })}
@@ -2207,14 +2302,19 @@
                   aria-selected={active}
                   className={"news-section-tab" + (active ? " active" : "")}
                   onClick={() => setSectionFilter(tab.id)}
-                >{tab.label}</button>
+                >
+                  {tab.label}
+                  {feedMeta.newCounts && feedMeta.newCounts[tab.id] > 0 && (
+                    <span className="news-tab-count">· {feedMeta.newCounts[tab.id]}</span>
+                  )}
+                </button>
               );
             })}
           </div>
 
           <div className="news-layout news-layout-fill">
             <div className="news-main">
-              <Section key={"tech-" + globalKey} id="tech" section={SECTIONS.tech} readUrls={readUrls} markRead={markRead} pinnedUrls={pinnedUrls} togglePin={togglePin} searchQuery={searchQuery} sourceFilter={sourceFilter} sectionFilter={sectionFilter} hideRead={hideRead} hidePinned={hidePinned} prevVisit={prevVisit} hideHeader={true} />
+              <Section key={"tech-" + globalKey} id="tech" section={SECTIONS.tech} readUrls={readUrls} markRead={markRead} pinnedUrls={pinnedUrls} togglePin={togglePin} searchQuery={searchQuery} sourceFilter={sourceFilter} sectionFilter={sectionFilter} hideRead={hideRead} hidePinned={hidePinned} prevVisit={prevVisit} hideHeader={true} onFeedMeta={setFeedMeta} />
             </div>
             <aside className="news-rail">
               <div style={railHeadS}>
