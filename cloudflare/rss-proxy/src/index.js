@@ -673,6 +673,8 @@ async function handleProxy(request) {
   }
 }
 
+export { classifyTags };
+
 export default {
   async scheduled(event, env, ctx) {
     const batch = new Date(event.scheduledTime).getUTCHours() % BATCH_COUNT;
