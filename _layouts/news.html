@@ -617,41 +617,67 @@
       display: none !important;
     }
 
-    /* Gap-free 2-column masonry flow (packs tightly regardless of card/image height) */
+    /* Top-to-bottom editorial card feed (zero gaps, true reading order) */
     .news-wire-stream {
-      column-count: 2;
-      column-gap: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
     }
     .news-wire-stream > a {
       display: flex;
       flex-direction: column;
-      break-inside: avoid;
-      -webkit-column-break-inside: avoid;
-      page-break-inside: avoid;
-      margin-bottom: 16px;
-      padding: 18px 20px !important;
+      padding: 20px 22px !important;
       background: #ffffff;
       border: none !important;
-      border-bottom: none !important;
-      border-left: none !important;
       transition: background-color 0.14s ease;
     }
     .news-wire-stream > a:hover {
       background: #fbfaf7;
       border-radius: 0;
-      margin-left: 0;
-      margin-right: 0;
-      padding: 18px 20px !important;
+      margin: 0;
+      padding: 20px 22px !important;
+    }
+    .news-wire-stream > a.news-tile--has-img {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 210px;
+      grid-template-rows: auto auto auto;
+      column-gap: 22px;
+      align-items: start;
+    }
+    .news-wire-stream > a.news-tile--has-img > .news-tile-img {
+      grid-column: 2;
+      grid-row: 1 / -1;
+      width: 210px;
+      height: 126px;
+      aspect-ratio: 5 / 3;
+      max-height: none;
+      object-fit: cover;
+      margin-bottom: 0;
+    }
+    .news-wire-stream > a.news-tile--has-img > :not(.news-tile-img) {
+      grid-column: 1;
     }
     .news-wire-stream .article-title {
-      font-size: 17.5px !important;
-      line-height: 1.26 !important;
-    }
-    /* Keep every masonry card inside its column so column balancing never creates voids */
-    .news-wire-stream > a.news-tile--wide .article-title {
       font-size: 19px !important;
-      line-height: 1.24 !important;
+      line-height: 1.26 !important;
       letter-spacing: -0.015em !important;
+    }
+    .news-wire-stream > a.news-tile--wide .article-title {
+      font-size: 20px !important;
+      line-height: 1.24 !important;
+    }
+    @media (max-width: 720px) {
+      .news-wire-stream > a.news-tile--has-img {
+        grid-template-columns: 1fr;
+      }
+      .news-wire-stream > a.news-tile--has-img > .news-tile-img {
+        grid-column: 1;
+        grid-row: auto;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 9;
+        margin-bottom: 12px;
+      }
     }
     .news-tile-img {
       width: 100%;
@@ -1360,6 +1386,7 @@
       var isSec = Array.isArray(item.tags) && item.tags.indexOf("security") !== -1;
       var tileClasses = [];
       if (hasDesc) tileClasses.push("news-tile--wide");
+      if (item.image && hasDesc) tileClasses.push("news-tile--has-img");
       if (isSec) tileClasses.push("news-tile--security");
       else if (isSignal) tileClasses.push("news-tile--signal");
       var tileClassName = tileClasses.length > 0 ? tileClasses.join(" ") : undefined;
@@ -1936,19 +1963,9 @@
       ) : null;
 
       var unpinnedEls = renderItems.slice(pinnedItems.length);
-      var showSpread = !q && unpinnedEls.length >= 4;
-      var wireContent = null;
-      if (showSpread) {
-        wireContent = React.createElement(React.Fragment, { key: "firehose-editorial" },
-          React.createElement("div", { className: "news-wire-spread" },
-            React.createElement("div", { className: "news-spread-lead" }, unpinnedEls.slice(0, 2)),
-            React.createElement("div", { className: "news-spread-side" }, unpinnedEls.slice(2, 4))
-          ),
-          unpinnedEls.length > 4 && React.createElement("div", { className: "news-wire-stream" }, unpinnedEls.slice(4))
-        );
-      } else if (unpinnedEls.length > 0) {
-        wireContent = React.createElement("div", { className: "news-firehose-columns", key: "firehose" }, unpinnedEls);
-      }
+      var wireContent = unpinnedEls.length > 0
+        ? React.createElement("div", { className: "news-wire-stream", key: "firehose" }, unpinnedEls)
+        : null;
 
       return React.createElement("div", null,
         !loading && newCount > 0 && React.createElement("div", { className: "news-fresh-bar" },
