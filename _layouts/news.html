@@ -2430,9 +2430,9 @@
                     }).slice(0, 12);
                     if (list.length === 0) return null;
                     return (
-                      <div key={langName} style={{ marginBottom: 14 }}>
-                        <p style={{ margin: "0 0 6px", fontSize: 12, fontWeight: 600, color: "var(--color-text-light)" }}>
-                          {langName} <span style={{ fontWeight: 400, color: "var(--color-text-muted)", fontSize: 11 }}>{list.length}</span>
+                      <div key={langName} style={ { marginBottom: 14 } }>
+                        <p style={ { margin: "0 0 6px", fontSize: 12, fontWeight: 600, color: "var(--color-text-light)" } }>
+                          {langName} <span style={ { fontWeight: 400, color: "var(--color-text-muted)", fontSize: 11 } }>{list.length}</span>
                         </p>
                         {list.map(function(r) {
                           var daysCount = Array.isArray(r.days) ? r.days.length : 1;
@@ -2443,9 +2443,9 @@
                               target="_blank"
                               rel="noopener noreferrer"
                               title={r.description || r.name}
-                              style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 0", borderBottom: "1px solid var(--color-border)", textDecoration: "none", color: "var(--color-text)", fontSize: 13 }}
+                              style={ { display: "flex", alignItems: "center", gap: 6, padding: "6px 0", borderBottom: "1px solid var(--color-border)", textDecoration: "none", color: "var(--color-text)", fontSize: 13 } }
                             >
-                              <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>{r.name}</span>
+                              <span style={ { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 } }>{r.name}</span>
                               {daysCount === 1
                                 ? <span className="news-trend-badge news-trend-badge--new">New</span>
                                 : <span className="news-trend-badge news-trend-badge--streak">{daysCount}d</span>
