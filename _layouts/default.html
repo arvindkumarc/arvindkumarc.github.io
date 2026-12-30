@@ -4,7 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{ page.title | default: site.title }}</title>
-  <meta name="description" content="{{ site.description }}">
+  <meta name="description" content="{{ page.summary | default: site.description }}">
+  <meta property="og:title" content="{{ page.title | default: site.title }}">
+  <meta property="og:description" content="{{ page.summary | default: site.description }}">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{{ page.url | absolute_url }}">
+  <meta property="og:image" content="{{ '/images/avatar.png' | absolute_url }}">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="{{ page.title | default: site.title }}">
+  <meta name="twitter:description" content="{{ page.summary | default: site.description }}">
+  <meta name="twitter:image" content="{{ '/images/avatar.png' | absolute_url }}">
 
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,7 +36,6 @@
       <div class="nav-links">
         <a href="{{ '/' | relative_url }}" class="nav-link {% if page.url == '/' %}active{% endif %}">Home</a>
         <a href="{{ '/#projects' | relative_url }}" class="nav-link">Projects</a>
-        <a href="{{ '/lab/' | relative_url }}" class="nav-link {% if page.url contains '/lab' %}active{% endif %}">Lab</a>
         <a href="https://blog.arvindc.in" target="_blank" rel="noopener noreferrer" class="nav-link">Blog <i class="fas fa-external-link-alt fa-xs" aria-hidden="true"></i></a>
         <a href="{{ '/arvindkumarc_profile.pdf' | relative_url }}" target="_blank" rel="noopener noreferrer" class="nav-link">Resume <i class="fas fa-external-link-alt fa-xs" aria-hidden="true"></i></a>
         <a href="{{ '/news/' | relative_url }}" class="nav-link {% if page.url == '/news/' %}active{% endif %}">News <i class="fas fa-rss fa-xs" aria-hidden="true"></i></a>

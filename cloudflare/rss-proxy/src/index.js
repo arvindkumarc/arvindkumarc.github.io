@@ -365,6 +365,25 @@ function classifyTags(item) {
   return Array.from(tags);
 }
 
+function normalizeUrl(raw) {
+  if (!raw) return '';
+  try {
+    const u = new URL(raw);
+    u.hash = '';
+    u.hostname = u.hostname.replace(/^www\./, '').toLowerCase();
+    for (const k of Array.from(u.searchParams.keys())) {
+      if (/^(utm_|ref$|ref_src$|source$|fbclid$|gclid$|mc_cid$|mc_eid$)/i.test(k)) {
+        u.searchParams.delete(k);
+      }
+    }
+    const qs = u.searchParams.toString();
+    const path = u.pathname.replace(/\/+$/, '') || '/';
+    return `${u.protocol}//${u.hostname}${path}${qs ? '?' + qs : ''}`;
+  } catch {
+    return String(raw).trim().replace(/\/+$/, '');
+  }
+}
+
 async function fetchCisaKev(statusMap) {
   const name = 'CISA KEV';
   const checkedAt = new Date().toISOString();
@@ -391,6 +410,7 @@ async function fetchCisaKev(statusMap) {
       date: v.dateAdded ? `${v.dateAdded}T00:00:00.000Z` : null,
       description: truncateWords(v.shortDescription || '', 40) || undefined,
       tags: ['security'],
+      severity: 'kev',
     }));
   } catch (e) {
     if (statusMap) statusMap[name] = { ok: false, status: 0, parsed: 0, error: e.message, checkedAt };
@@ -429,6 +449,7 @@ async function fetchGithubAdvisories(statusMap) {
         date: a.published_at || a.updated_at || null,
         description: truncateWords(a.description || '', 36) || undefined,
         tags: ['security'],
+        severity: 'crit',
       };
     });
   } catch (e) {
@@ -491,11 +512,15 @@ async function refreshBlob(env, batchIndex) {
   const byUrl = new Map();
   // seed with existing items so first-seen metadata wins
   for (const item of oldItems) {
-    if (item && item.url) byUrl.set(item.url, item);
+    if (item && item.url) {
+      const key = normalizeUrl(item.url);
+      if (key && !byUrl.has(key)) byUrl.set(key, item);
+    }
   }
   for (const item of fresh) {
     if (!item || !item.url) continue;
-    const prev = byUrl.get(item.url);
+    const key = normalizeUrl(item.url);
+    const prev = byUrl.get(key);
     if (prev) {
       // merge source label if a new feed picked it up
       if (prev.source && item.source && !prev.source.includes(item.source)) {
@@ -508,8 +533,11 @@ async function refreshBlob(env, batchIndex) {
       if (!item.image && prev.image) {
         item.image = prev.image;
       }
+      if (item.severity && !prev.severity) {
+        prev.severity = item.severity;
+      }
     } else {
-      byUrl.set(item.url, item);
+      byUrl.set(key, item);
     }
   }
 

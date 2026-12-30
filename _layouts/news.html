@@ -240,6 +240,35 @@
       border-bottom-color: var(--color-accent);
     }
 
+    .news-sev-badge {
+      display: inline-block;
+      font-family: 'IBM Plex Mono', ui-monospace, monospace;
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #7a2317;
+      background: #f3dad4;
+      padding: 1px 6px;
+      border-radius: 3px;
+      margin-right: 6px;
+      vertical-align: 1px;
+    }
+    .news-health-link {
+      font-family: 'IBM Plex Mono', ui-monospace, monospace;
+      font-size: 11px;
+      color: var(--color-text-muted);
+      text-decoration: none;
+      margin-left: 10px;
+    }
+    .news-health-link:hover {
+      color: var(--color-accent);
+      text-decoration: underline;
+    }
+    .news-health-link.has-fail {
+      color: #9c3d35;
+    }
+
     .news-hero {
       background: var(--color-bg-card);
       border: 0.5px solid var(--color-border);
@@ -304,6 +333,35 @@
     .news-section-tab.active {
       color: var(--color-accent);
       border-bottom-color: var(--color-accent);
+    }
+
+    .news-sev-badge {
+      display: inline-block;
+      font-family: 'IBM Plex Mono', ui-monospace, monospace;
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #7a2317;
+      background: #f3dad4;
+      padding: 1px 6px;
+      border-radius: 3px;
+      margin-right: 6px;
+      vertical-align: 1px;
+    }
+    .news-health-link {
+      font-family: 'IBM Plex Mono', ui-monospace, monospace;
+      font-size: 11px;
+      color: var(--color-text-muted);
+      text-decoration: none;
+      margin-left: 10px;
+    }
+    .news-health-link:hover {
+      color: var(--color-accent);
+      text-decoration: underline;
+    }
+    .news-health-link.has-fail {
+      color: #9c3d35;
     }
 
     .news-hero {
@@ -1259,6 +1317,7 @@
               <i className={pinIconClass} style={pinIconStyle} />
             </button>
             <p className="article-title" style={articleTitleS}>
+              {item.severity && <span className="news-sev-badge">{item.severity.toUpperCase()}</span>}
               {isNew && !isRead && <span style={Object.assign({}, newBadgeS, { marginRight: 6 })}>New</span>}
               {item.title}
             </p>
@@ -1835,7 +1894,7 @@
         !loading && wireContent,
         !loading && allVisible.length > 0 && React.createElement("p", { style: countS }, allVisible.length + " items" + (q ? " matching \u201C" + searchQuery + "\u201D" : "")),
         loadMoreBtn,
-        !loading && React.createElement("p", { style: shortcutsS }, "j/k: navigate \u00B7 o/Enter: open")
+        !loading && React.createElement("p", { style: shortcutsS }, "j/k: navigate \u00B7 o/Enter: open \u00B7 1\u20135: sections \u00B7 /: search")
         )
       );
     }
@@ -1989,6 +2048,7 @@
       const [searchQuery, setSearchQuery] = useState('');
       const [sourceFilter, setSourceFilter] = useState('');
       const [sectionFilter, setSectionFilter] = useState('all');
+      const [healthInfo, setHealthInfo] = useState(null);
       const SECTION_TABS = [
         { id: 'all', label: 'All' },
         { id: 'security', label: 'Security & CVEs' },
@@ -1996,6 +2056,19 @@
         { id: 'infra', label: 'Infra & DB' },
         { id: 'eng', label: 'Engineering' },
       ];
+
+      useEffect(() => {
+        fetch("https://rss-proxy.arvindc.workers.dev/health")
+          .then((r) => (r.ok ? r.json() : null))
+          .then((data) => {
+            if (!data || !data.sources) return;
+            const entries = Object.values(data.sources);
+            if (entries.length === 0) return;
+            const ok = entries.filter((s) => s && s.ok).length;
+            setHealthInfo({ ok, total: entries.length, failed: entries.length - ok });
+          })
+          .catch(() => null);
+      }, [globalKey]);
       const [hideRead, setHideRead] = useState(false);
       const [hidePinned, setHidePinned] = useState(false);
       const [filterOpen, setFilterOpen] = useState(false);
@@ -2022,9 +2095,14 @@
 
       useEffect(() => {
         function onKey(e) {
-          if (e.key === "/" && !/input|textarea/i.test((document.activeElement || {}).tagName || "")) {
+          if (e.metaKey || e.ctrlKey || e.altKey) return;
+          if (/input|textarea/i.test((document.activeElement || {}).tagName || "")) return;
+          if (e.key === "/") {
             e.preventDefault();
             setSearchOpen(true);
+          } else if (e.key >= "1" && e.key <= String(SECTION_TABS.length)) {
+            const tab = SECTION_TABS[parseInt(e.key, 10) - 1];
+            if (tab) setSectionFilter(tab.id);
           }
         }
         window.addEventListener("keydown", onKey);
@@ -2151,7 +2229,22 @@
           </div>
 
           <div style={colophonS}>
-            <span>© {lastRefresh.getFullYear()} Doomscroll · the algorithm-free firehose</span>
+            <span>
+              © {lastRefresh.getFullYear()} Doomscroll · the algorithm-free firehose
+              {healthInfo && (
+                <a
+                  href="https://rss-proxy.arvindc.workers.dev/health"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={"news-health-link" + (healthInfo.failed > 0 ? " has-fail" : "")}
+                  title="Feed health status"
+                >
+                  {healthInfo.failed > 0
+                    ? `· ${healthInfo.ok}/${healthInfo.total} feeds ok (${healthInfo.failed} failing)`
+                    : `· ${healthInfo.ok}/${healthInfo.total} feeds ok`}
+                </a>
+              )}
+            </span>
             <span style={colophonSocialsS}>
               <a href="https://github.com/arvindkumarc" target="_blank" rel="noopener" aria-label="GitHub" style={colophonLinkS}><i className="fab fa-github"></i></a>
               <a href="https://twitter.com/arvindkumarc" target="_blank" rel="noopener" aria-label="Twitter" style={colophonLinkS}><i className="fab fa-twitter"></i></a>
