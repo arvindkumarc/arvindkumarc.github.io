@@ -22,44 +22,75 @@ const BROWSER_HEADERS = {
 // =========================================================================
 
 const KV_KEY = 'feeds-blob';
+const STATUS_KV_KEY = 'feeds-status';
 const REFRESH_INTERVAL_MS = 15 * 60 * 1000;
 const MAX_AGE_MS = 90 * 24 * 60 * 60 * 1000;
 const MAX_ITEMS = 10000;
+const ARXIV_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
+const ARXIV_MAX_ITEMS = 150;
 
-const RSS_FEEDS = [
+// Staggered across 3 hourly batches to stay comfortably under the 50 subrequest free-tier limit.
+const BATCH_FAST_RSS = [
   { name: 'Lobsters', url: 'https://lobste.rs/rss' },
-  { name: 'ArXiv AI', url: 'https://export.arxiv.org/api/query?search_query=cat:cs.AI&sortBy=submittedDate&max_results=50' },
+  { name: 'Techmeme', url: 'https://www.techmeme.com/feed.xml' },
+  { name: 'Ars Technica', url: 'https://feeds.arstechnica.com/arstechnica/technology-lab' },
+  { name: 'The Register', url: 'https://www.theregister.com/headlines.atom' },
+  { name: 'InfoQ', url: 'https://feed.infoq.com/' },
+  { name: 'PostgreSQL News', url: 'https://www.postgresql.org/news.rss' },
+  { name: 'Krebs on Security', url: 'https://krebsonsecurity.com/feed/' },
+];
+
+const BATCH_ENGINEERING_RSS = [
   { name: 'AWS Blog', url: 'https://aws.amazon.com/blogs/aws/feed/' },
   { name: 'Meta Eng', url: 'https://engineering.fb.com/feed/' },
   { name: 'Netflix Tech', url: 'https://medium.com/feed/netflix-techblog' },
-  { name: 'Google AI', url: 'https://blog.research.google/feeds/posts/default' },
   { name: 'Cloudflare', url: 'https://blog.cloudflare.com/rss/' },
   { name: 'Stripe', url: 'https://stripe.com/blog/feed.rss' },
-  { name: 'Simon Willison', url: 'https://simonwillison.net/atom/everything/' },
-  { name: 'Julia Evans', url: 'https://jvns.ca/atom.xml' },
-  { name: 'Dan Luu', url: 'https://danluu.com/atom.xml' },
   { name: 'Fly.io', url: 'https://fly.io/blog/feed.xml' },
-  { name: 'Anthropic', url: 'https://www.anthropic.com/rss.xml' },
-  { name: 'Hugging Face', url: 'https://huggingface.co/blog/feed.xml' },
   { name: 'GitHub Blog', url: 'https://github.blog/feed/' },
   { name: 'Vercel', url: 'https://vercel.com/atom' },
   { name: 'Tailscale', url: 'https://tailscale.com/blog/index.xml' },
-  { name: 'Pragmatic Engineer', url: 'https://blog.pragmaticengineer.com/rss/' },
   { name: 'Discord Blog', url: 'https://discord.com/blog/rss.xml' },
   { name: 'Slack Engineering', url: 'https://slack.engineering/feed/' },
+  { name: 'Airbnb Eng', url: 'https://medium.com/feed/airbnb-engineering' },
+  { name: 'Pinterest Eng', url: 'https://medium.com/feed/pinterest-engineering' },
+  { name: 'Shopify Eng', url: 'https://shopify.engineering/blog.atom' },
+  { name: 'Datadog Eng', url: 'https://www.datadoghq.com/blog/engineering/index.xml' },
+  { name: 'Figma Eng', url: 'https://www.figma.com/blog/feed/atom.xml' },
+  { name: 'PlanetScale', url: 'https://planetscale.com/blog/rss.xml' },
+  { name: 'ClickHouse', url: 'https://clickhouse.com/rss.xml' },
+  { name: 'Go Blog', url: 'https://go.dev/blog/feed.atom' },
+  { name: 'Oxide', url: 'https://oxide.computer/blog/feed' },
+  { name: 'Antithesis', url: 'https://antithesis.com/blog/rss.xml' },
+  { name: 'Trail of Bits', url: 'https://blog.trailofbits.com/feed/' },
+];
+
+const BATCH_AI_AUTHORS_RSS = [
+  { name: 'ArXiv AI', url: 'https://export.arxiv.org/api/query?search_query=cat:cs.AI&sortBy=submittedDate&max_results=50' },
+  { name: 'Anthropic', url: 'https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_news.xml' },
+  { name: 'OpenAI', url: 'https://openai.com/news/rss.xml' },
+  { name: 'Hugging Face', url: 'https://huggingface.co/blog/feed.xml' },
+  { name: 'Google AI', url: 'https://blog.research.google/feeds/posts/default' },
+  { name: 'Google Project Zero', url: 'https://googleprojectzero.blogspot.com/feeds/posts/default' },
+  { name: 'Interconnects', url: 'https://www.interconnects.ai/feed' },
+  { name: 'Pragmatic Engineer', url: 'https://blog.pragmaticengineer.com/rss/' },
+  { name: 'Simon Willison', url: 'https://simonwillison.net/atom/everything/' },
+  { name: 'Julia Evans', url: 'https://jvns.ca/atom.xml' },
+  { name: 'Dan Luu', url: 'https://danluu.com/atom.xml' },
   { name: 'Marc Brooker', url: 'https://brooker.co.za/blog/rss.xml' },
   { name: 'Armin Ronacher', url: 'https://lucumr.pocoo.org/feed.atom' },
   { name: 'Thorsten Ball', url: 'https://registerspill.thorstenball.com/feed' },
-  { name: 'Interconnects', url: 'https://www.interconnects.ai/feed' },
-  { name: 'Antithesis', url: 'https://antithesis.com/blog/rss.xml' },
-  { name: 'Oxide', url: 'https://oxide.computer/blog/feed' },
-  { name: 'OpenAI', url: 'https://openai.com/news/rss.xml' },
-  { name: 'Go Blog', url: 'https://go.dev/blog/feed.atom' },
   { name: 'Mitchell Hashimoto', url: 'https://mitchellh.com/feed.xml' },
+  { name: 'Martin Fowler', url: 'https://martinfowler.com/feed.atom' },
+  { name: 'Eugene Yan', url: 'https://eugeneyan.com/rss/' },
+  { name: 'Hamel Husain', url: 'https://hamel.dev/index.xml' },
+  { name: 'Sebastian Raschka', url: 'https://magazine.sebastianraschka.com/feed' },
+  { name: 'Latent Space', url: 'https://www.latent.space/feed' },
 ];
 
-const DEVTO_TAGS = ['ai', 'webdev', 'devops', 'python', 'machinelearning'];
+const DEVTO_TAGS = ['ai', 'programming', 'devops'];
 const DEVTO_MIN_REACTIONS = 40;
+const BATCH_COUNT = 3;
 
 // --- Tiny RSS/Atom parser (regex-based; runs without DOMParser) ---
 function decodeEntities(s) {
@@ -173,10 +204,8 @@ async function fetchHN() {
       console.log(`[hn] topstories http ${res.status}`);
       return [];
     }
-    // Cap at 12 to stay under the free-tier 50 subrequest/invocation limit
-    // (12 item fetches + 1 list + 29 RSS feeds + 5 devto tags = 47, ≤3 headroom).
-    // The blob accumulates every refresh, so a lower per-cycle cap costs little.
-    const ids = (await res.json()).slice(0, 12);
+    // Cap at 15 in Batch 0 (15 + 1 list + 7 RSS + 3 devto = 26 subrequests, well under 50 limit).
+    const ids = (await res.json()).slice(0, 15);
     const items = await Promise.all(
       ids.map((id) =>
         fetch(`https://hacker-news.firebaseio.com/v0/item/${id}.json`, { cf: { cacheTtl: 300 } })
@@ -238,29 +267,51 @@ async function fetchDevTo() {
   return all;
 }
 
-async function fetchRSSFeed(feed) {
+async function fetchRSSFeed(feed, statusMap) {
+  const checkedAt = new Date().toISOString();
   try {
     const res = await fetch(feed.url, { headers: BROWSER_HEADERS, cf: { cacheTtl: 600 } });
     if (!res.ok) {
       console.log(`[rss] ${feed.name} http ${res.status}`);
+      if (statusMap) statusMap[feed.name] = { ok: false, status: res.status, parsed: 0, checkedAt };
       return [];
     }
     const xml = await res.text();
     const items = parseRSS(xml, feed.name, 50);
     console.log(`[rss] ${feed.name} xml=${xml.length}B parsed=${items.length}`);
+    if (statusMap) statusMap[feed.name] = { ok: true, status: res.status, parsed: items.length, checkedAt };
     return items;
   } catch (e) {
     console.log(`[rss] ${feed.name} err ${e.message}`);
+    if (statusMap) statusMap[feed.name] = { ok: false, status: 0, parsed: 0, error: e.message, checkedAt };
     return [];
   }
 }
 
-// --- Refresh logic: merge into existing blob, dedupe, prune, sort, write ---
-async function refreshBlob(env) {
-  const existing = await env.FEEDS_KV.get(KV_KEY, 'json').catch(() => null);
-  const oldItems = (existing && existing.items) || [];
+// --- Refresh logic: run one staggered batch, merge into existing blob, dedupe, prune, sort, write ---
+async function refreshBlob(env, batchIndex) {
+  const batch = typeof batchIndex === 'number'
+    ? ((batchIndex % BATCH_COUNT) + BATCH_COUNT) % BATCH_COUNT
+    : new Date().getUTCHours() % BATCH_COUNT;
 
-  const groups = await Promise.all([fetchHN(), fetchDevTo(), ...RSS_FEEDS.map((f) => fetchRSSFeed(f))]);
+  const [existing, prevStatus] = await Promise.all([
+    env.FEEDS_KV.get(KV_KEY, 'json').catch(() => null),
+    env.FEEDS_KV.get(STATUS_KV_KEY, 'json').catch(() => null),
+  ]);
+  const oldItems = (existing && existing.items) || [];
+  const statusMap = Object.assign({}, (prevStatus && prevStatus.sources) || {});
+
+  let tasks = [];
+  if (batch === 0) {
+    tasks = [fetchHN(), fetchDevTo(), ...BATCH_FAST_RSS.map((f) => fetchRSSFeed(f, statusMap))];
+  } else if (batch === 1) {
+    tasks = BATCH_ENGINEERING_RSS.map((f) => fetchRSSFeed(f, statusMap));
+  } else {
+    tasks = BATCH_AI_AUTHORS_RSS.map((f) => fetchRSSFeed(f, statusMap));
+  }
+
+  console.log(`[refresh] running batch=${batch}`);
+  const groups = await Promise.all(tasks);
   const fresh = groups.flat();
 
   const byUrl = new Map();
@@ -292,12 +343,25 @@ async function refreshBlob(env) {
     if (isNaN(t)) return false;
     // retroactively evict low-traction Dev.to items admitted before the quality floor
     if (it.source && it.source.indexOf('Dev.to') === 0 && (it.points || 0) < DEVTO_MIN_REACTIONS) return false;
+    if (it.source === 'ArXiv AI') return now - t <= ARXIV_MAX_AGE_MS;
     return now - t <= MAX_AGE_MS;
   });
 
   merged.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+  // Cap ArXiv AI so it doesn't crowd out engineering blogs
+  let arxivCount = 0;
+  merged = merged.filter((it) => {
+    if (it.source === 'ArXiv AI') {
+      arxivCount++;
+      return arxivCount <= ARXIV_MAX_ITEMS;
+    }
+    return true;
+  });
+
   if (merged.length > MAX_ITEMS) merged = merged.slice(0, MAX_ITEMS);
 
+  const nowIso = new Date(now).toISOString();
   // Strip empty/boilerplate description keys before writing to keep the KV blob lean
   const blob = {
     items: merged.map(function (it) {
@@ -307,10 +371,27 @@ async function refreshBlob(env) {
       }
       return it;
     }),
-    lastRefresh: new Date(now).toISOString(),
+    lastRefresh: nowIso,
   };
-  await env.FEEDS_KV.put(KV_KEY, JSON.stringify(blob));
+  const statusBlob = {
+    lastRefresh: nowIso,
+    lastBatch: batch,
+    totalItems: blob.items.length,
+    sources: statusMap,
+  };
+  await Promise.all([
+    env.FEEDS_KV.put(KV_KEY, JSON.stringify(blob)),
+    env.FEEDS_KV.put(STATUS_KV_KEY, JSON.stringify(statusBlob)),
+  ]);
   return blob;
+}
+
+async function handleHealth(request, env) {
+  const headers = corsHeaders(request);
+  const status = await env.FEEDS_KV.get(STATUS_KV_KEY, 'json').catch(() => null);
+  return new Response(JSON.stringify(status || { sources: {}, totalItems: 0 }), {
+    headers: { ...headers, 'Content-Type': 'application/json' },
+  });
 }
 
 async function handleAggregated(request, env, ctx) {
@@ -439,7 +520,8 @@ async function handleProxy(request) {
 
 export default {
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(refreshBlob(env).catch((e) => console.log(`[cron] ${e.message}`)));
+    const batch = new Date(event.scheduledTime).getUTCHours() % BATCH_COUNT;
+    ctx.waitUntil(refreshBlob(env, batch).catch((e) => console.log(`[cron] ${e.message}`)));
   },
 
   async fetch(request, env, ctx) {
@@ -450,6 +532,9 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === '/aggregated') {
       return handleAggregated(request, env, ctx);
+    }
+    if (url.pathname === '/health') {
+      return handleHealth(request, env);
     }
     return handleProxy(request);
   },

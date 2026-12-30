@@ -692,6 +692,26 @@
           { id: "openai", name: "OpenAI", type: "rss", icon: "fas fa-robot", url: "https://openai.com/news/rss.xml" },
           { id: "go_blog", name: "Go Blog", type: "rss", icon: "fab fa-golang", url: "https://go.dev/blog/feed.atom" },
           { id: "mitchellh", name: "Mitchell Hashimoto", type: "rss", icon: "fas fa-terminal", url: "https://mitchellh.com/feed.xml" },
+          { id: "techmeme", name: "Techmeme", type: "rss", icon: "fas fa-bolt", url: "https://www.techmeme.com/feed.xml" },
+          { id: "ars_technica", name: "Ars Technica", type: "rss", icon: "fas fa-newspaper", url: "https://feeds.arstechnica.com/arstechnica/technology-lab" },
+          { id: "the_register", name: "The Register", type: "rss", icon: "fas fa-newspaper", url: "https://www.theregister.com/headlines.atom" },
+          { id: "infoq", name: "InfoQ", type: "rss", icon: "fas fa-newspaper", url: "https://feed.infoq.com/" },
+          { id: "postgresql_news", name: "PostgreSQL News", type: "rss", icon: "fas fa-database", url: "https://www.postgresql.org/news.rss" },
+          { id: "krebs", name: "Krebs on Security", type: "rss", icon: "fas fa-shield-halved", url: "https://krebsonsecurity.com/feed/" },
+          { id: "airbnb_eng", name: "Airbnb Eng", type: "rss", icon: "fas fa-code", url: "https://medium.com/feed/airbnb-engineering" },
+          { id: "pinterest_eng", name: "Pinterest Eng", type: "rss", icon: "fas fa-code", url: "https://medium.com/feed/pinterest-engineering" },
+          { id: "shopify_eng", name: "Shopify Eng", type: "rss", icon: "fas fa-code", url: "https://shopify.engineering/blog.atom" },
+          { id: "datadog_eng", name: "Datadog Eng", type: "rss", icon: "fas fa-chart-line", url: "https://www.datadoghq.com/blog/engineering/index.xml" },
+          { id: "figma_eng", name: "Figma Eng", type: "rss", icon: "fas fa-pen-nib", url: "https://www.figma.com/blog/feed/atom.xml" },
+          { id: "planetscale", name: "PlanetScale", type: "rss", icon: "fas fa-database", url: "https://planetscale.com/blog/rss.xml" },
+          { id: "clickhouse", name: "ClickHouse", type: "rss", icon: "fas fa-database", url: "https://clickhouse.com/rss.xml" },
+          { id: "trail_of_bits", name: "Trail of Bits", type: "rss", icon: "fas fa-shield-halved", url: "https://blog.trailofbits.com/feed/" },
+          { id: "project_zero", name: "Google Project Zero", type: "rss", icon: "fas fa-bug", url: "https://googleprojectzero.blogspot.com/feeds/posts/default" },
+          { id: "martin_fowler", name: "Martin Fowler", type: "rss", icon: "fas fa-feather", url: "https://martinfowler.com/feed.atom" },
+          { id: "eugene_yan", name: "Eugene Yan", type: "rss", icon: "fas fa-feather", url: "https://eugeneyan.com/rss/" },
+          { id: "hamel_husain", name: "Hamel Husain", type: "rss", icon: "fas fa-feather", url: "https://hamel.dev/index.xml" },
+          { id: "sebastian_raschka", name: "Sebastian Raschka", type: "rss", icon: "fas fa-brain", url: "https://magazine.sebastianraschka.com/feed" },
+          { id: "latent_space", name: "Latent Space", type: "rss", icon: "fas fa-robot", url: "https://www.latent.space/feed" },
         ],
       },
       github: {
@@ -1029,6 +1049,9 @@
       e.stopPropagation();
       window.open("https://news.ycombinator.com/item?id=" + hnId, "_blank", "noopener");
     }
+    function hnDiscussionKey(e, hnId) {
+      if (e.key === "Enter" || e.key === " ") openHNDiscussion(e, hnId);
+    }
 
     function domainOf(url) {
       try { return new URL(url).hostname.replace(/^www\./, ""); }
@@ -1106,15 +1129,32 @@
               </span>
             )}
             {item.comments > 0 && (
-              <span style={statS} title={item.comments + " comments"}>
-                <i className="far fa-comment" style={statIconS} aria-hidden="true" />
-                {formatCount(item.comments)}
-              </span>
+              item.hnId ? (
+                <span
+                  role="button"
+                  tabIndex={0}
+                  style={Object.assign({}, statS, { cursor: "pointer" })}
+                  onClick={(e) => openHNDiscussion(e, item.hnId)}
+                  onKeyDown={(e) => hnDiscussionKey(e, item.hnId)}
+                  title={"Open " + item.comments + " comments on HN"}
+                >
+                  <i className="far fa-comment" style={statIconS} aria-hidden="true" />
+                  {formatCount(item.comments)}
+                </span>
+              ) : (
+                <span style={statS} title={item.comments + " comments"}>
+                  <i className="far fa-comment" style={statIconS} aria-hidden="true" />
+                  {formatCount(item.comments)}
+                </span>
+              )
             )}
             {item.hnId && domainOf(item.url) !== "news.ycombinator.com" && (
               <span
+                role="button"
+                tabIndex={0}
                 style={discussChipS}
                 onClick={(e) => openHNDiscussion(e, item.hnId)}
+                onKeyDown={(e) => hnDiscussionKey(e, item.hnId)}
                 title="Open HN discussion"
               >
                 <i className="fab fa-y-combinator" style={statIconS} aria-hidden="true" />
@@ -1340,9 +1380,33 @@
           React.createElement("i", { className: "fas fa-arrow-up", style: statIconS, "aria-hidden": true }),
           formatCount(item.points)
         ),
-        item.comments > 0 && React.createElement("span", { style: statS, title: item.comments + " comments" },
-          React.createElement("i", { className: "far fa-comment", style: statIconS, "aria-hidden": true }),
-          formatCount(item.comments)
+        item.comments > 0 && (item.hnId
+          ? React.createElement("span", {
+              role: "button",
+              tabIndex: 0,
+              style: Object.assign({}, statS, { cursor: "pointer" }),
+              title: "Open " + item.comments + " comments on HN",
+              onClick: function(e) { openHNDiscussion(e, item.hnId); },
+              onKeyDown: function(e) { hnDiscussionKey(e, item.hnId); },
+            },
+              React.createElement("i", { className: "far fa-comment", style: statIconS, "aria-hidden": true }),
+              formatCount(item.comments)
+            )
+          : React.createElement("span", { style: statS, title: item.comments + " comments" },
+              React.createElement("i", { className: "far fa-comment", style: statIconS, "aria-hidden": true }),
+              formatCount(item.comments)
+            )
+        ),
+        item.hnId && domainOf(item.url) !== "news.ycombinator.com" && React.createElement("span", {
+          role: "button",
+          tabIndex: 0,
+          style: discussChipS,
+          title: "Open HN discussion",
+          onClick: function(e) { openHNDiscussion(e, item.hnId); },
+          onKeyDown: function(e) { hnDiscussionKey(e, item.hnId); },
+        },
+          React.createElement("i", { className: "fab fa-y-combinator", style: statIconS, "aria-hidden": true }),
+          "discuss"
         ),
         item.date && React.createElement("span", { style: metaTextS }, timeAgo(item.date))
       );

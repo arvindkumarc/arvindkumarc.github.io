@@ -14,6 +14,6 @@ compatibility_date = "2024-01-01"
 binding = "FEEDS_KV"
 id = "ec997c749d754cafbfc42b520376221a"
 
-# Refresh the aggregated blob every 4 hours, even with no visitors.
+# Refresh one staggered batch every hour (rotates across 3 batches = every feed refreshed every 3h).
 [triggers]
-crons = ["0 */4 * * *"]
+crons = ["0 * * * *"]
