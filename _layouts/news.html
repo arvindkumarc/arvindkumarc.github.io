@@ -348,6 +348,68 @@
       background: transparent;
       font-weight: 500;
     }
+    .news-trend-group {
+      background: #ffffff;
+      padding: 12px 14px 6px;
+      margin-bottom: 14px;
+    }
+    .news-trend-group-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 8px;
+      margin-bottom: 4px;
+      border-bottom: 1.5px solid var(--color-border);
+    }
+    .news-trend-group-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: 'IBM Plex Mono', ui-monospace, monospace;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--color-text);
+    }
+    .news-trend-group-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .news-trend-group-count {
+      font-family: 'IBM Plex Mono', ui-monospace, monospace;
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--color-text-muted);
+      background: var(--color-bg);
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+    .news-trend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 0;
+      border-bottom: 1px solid #f0ece4;
+      text-decoration: none;
+      color: var(--color-text);
+      font-size: 13px;
+      transition: color 0.12s ease;
+    }
+    .news-trend-item:last-child {
+      border-bottom: none;
+    }
+    .news-trend-item:hover {
+      color: var(--color-accent);
+    }
+    .news-trend-item-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
 
     .news-hero {
       background: var(--color-bg-card);
@@ -2429,11 +2491,17 @@
                       return nowMs - ls <= cutoffMs;
                     }).slice(0, 12);
                     if (list.length === 0) return null;
+                    var dotColors = { "Python": "#3572A5", "JavaScript": "#b59a24", "AI / ML": "#1f5a53", "All Languages": "#727975" };
+                    var dotBg = dotColors[langName] || "#1f5a53";
                     return (
-                      <div key={langName} style={ { marginBottom: 14 } }>
-                        <p style={ { margin: "0 0 6px", fontSize: 12, fontWeight: 600, color: "var(--color-text-light)" } }>
-                          {langName} <span style={ { fontWeight: 400, color: "var(--color-text-muted)", fontSize: 11 } }>{list.length}</span>
-                        </p>
+                      <div key={langName} className="news-trend-group">
+                        <div className="news-trend-group-head">
+                          <span className="news-trend-group-label">
+                            <span className="news-trend-group-dot" style={ { background: dotBg } } />
+                            {langName}
+                          </span>
+                          <span className="news-trend-group-count">{list.length}</span>
+                        </div>
                         {list.map(function(r) {
                           var daysCount = Array.isArray(r.days) ? r.days.length : 1;
                           return (
@@ -2443,9 +2511,9 @@
                               target="_blank"
                               rel="noopener noreferrer"
                               title={r.description || r.name}
-                              style={ { display: "flex", alignItems: "center", gap: 6, padding: "6px 0", borderBottom: "1px solid var(--color-border)", textDecoration: "none", color: "var(--color-text)", fontSize: 13 } }
+                              className="news-trend-item"
                             >
-                              <span style={ { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 } }>{r.name}</span>
+                              <span className="news-trend-item-name">{r.name}</span>
                               {daysCount === 1
                                 ? <span className="news-trend-badge news-trend-badge--new">New</span>
                                 : <span className="news-trend-badge news-trend-badge--streak">{daysCount}d</span>
