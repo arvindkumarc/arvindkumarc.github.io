@@ -617,70 +617,60 @@
       display: none !important;
     }
 
-    /* Top-to-bottom editorial card feed (zero gaps, true reading order) */
-    .news-wire-stream {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
+    /* Top-to-bottom 2-column masonry (zero gaps, newest stories anchored at top) */
+    .news-wire-columns {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      align-items: start;
     }
-    .news-wire-stream > a {
+    .news-wire-col {
       display: flex;
       flex-direction: column;
-      padding: 20px 22px !important;
+      gap: 16px;
+      min-width: 0;
+    }
+    .news-wire-col > a {
+      display: flex !important;
+      flex-direction: column;
+      padding: 18px 20px !important;
       background: #ffffff;
       border: none !important;
       transition: background-color 0.14s ease;
     }
-    .news-wire-stream > a:hover {
+    .news-wire-col > a:hover {
       background: #fbfaf7;
-      border-radius: 0;
-      margin: 0;
-      padding: 20px 22px !important;
     }
-    .news-wire-stream > a.news-tile--has-img {
-      display: grid !important;
-      grid-template-columns: minmax(0, 1fr) 220px !important;
-      grid-auto-rows: min-content;
-      column-gap: 24px;
-      row-gap: 4px;
-      align-items: start;
+    .news-wire-col > a.news-tile--signal {
+      background: #e6edea;
     }
-    .news-wire-stream > a.news-tile--has-img > .news-tile-img {
-      grid-column: 2 !important;
-      grid-row: 1 / span 5 !important;
-      width: 220px !important;
-      height: 132px !important;
-      aspect-ratio: 5 / 3;
-      max-height: none;
+    .news-wire-col > a.news-tile--signal:hover {
+      background: #dde6e2;
+    }
+    .news-wire-col > a.news-tile--security {
+      background: #f5ebe8;
+    }
+    .news-wire-col > a.news-tile--security:hover {
+      background: #efe2dd;
+    }
+    .news-wire-col > a > .news-tile-img {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      max-height: 220px;
       object-fit: cover;
-      margin: 0 !important;
-      align-self: center;
-      border-radius: 3px;
+      display: block;
+      margin-bottom: 12px;
+      border-radius: 2px;
+      background: #ece7de;
     }
-    .news-wire-stream > a.news-tile--has-img > :not(.news-tile-img) {
-      grid-column: 1 !important;
-      min-width: 0;
-    }
-    .news-wire-stream .article-title {
-      font-size: 19px !important;
+    .news-wire-col .article-title {
+      font-size: 18px !important;
       line-height: 1.26 !important;
       letter-spacing: -0.015em !important;
     }
-    .news-wire-stream > a.news-tile--wide .article-title {
-      font-size: 20px !important;
-      line-height: 1.24 !important;
-    }
-    @media (max-width: 720px) {
-      .news-wire-stream > a.news-tile--has-img {
+    @media (max-width: 820px) {
+      .news-wire-columns {
         grid-template-columns: 1fr;
-      }
-      .news-wire-stream > a.news-tile--has-img > .news-tile-img {
-        grid-column: 1;
-        grid-row: auto;
-        width: 100%;
-        height: auto;
-        aspect-ratio: 16 / 9;
-        margin-bottom: 12px;
       }
     }
     .news-tile-img {
@@ -1967,9 +1957,25 @@
       ) : null;
 
       var unpinnedEls = renderItems.slice(pinnedItems.length);
-      var wireContent = unpinnedEls.length > 0
-        ? React.createElement("div", { className: "news-wire-stream", key: "firehose" }, unpinnedEls)
-        : null;
+      var wireContent = null;
+      if (unpinnedEls.length > 0) {
+        // Balance items into 2 top-to-bottom flex columns by estimated height (zero gaps, newest at top)
+        var colA = [];
+        var colB = [];
+        var hA = 0;
+        var hB = 0;
+        for (var ci = 0; ci < unpinnedItems.length; ci++) {
+          var cit = unpinnedItems[ci];
+          var el = unpinnedEls[ci];
+          var est = 1 + (cit.description ? 1.2 : 0) + (cit.image && cit.description ? 2.4 : 0) + (cit.title && cit.title.length > 75 ? 0.5 : 0);
+          if (hA <= hB) { colA.push(el); hA += est; }
+          else { colB.push(el); hB += est; }
+        }
+        wireContent = React.createElement("div", { className: "news-wire-columns", key: "firehose" },
+          React.createElement("div", { className: "news-wire-col" }, colA),
+          React.createElement("div", { className: "news-wire-col" }, colB)
+        );
+      }
 
       return React.createElement("div", null,
         !loading && newCount > 0 && React.createElement("div", { className: "news-fresh-bar" },
