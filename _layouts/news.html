@@ -480,15 +480,17 @@
       display: none !important;
     }
 
-    /* Surface-contrast 3-column grid (zero lines between cards) */
+    /* Intelligent 3-column surface-contrast editorial grid (dense packing, zero borders) */
     .news-wire-stream {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-auto-flow: dense;
       gap: 16px;
       align-items: stretch;
     }
     .news-wire-stream > a {
-      display: block;
+      display: flex;
+      flex-direction: column;
       padding: 18px 20px !important;
       background: #ffffff;
       border: none !important;
@@ -506,9 +508,59 @@
       font-size: 17.5px !important;
       line-height: 1.26 !important;
     }
+    /* Rich stories with descriptions span 2 columns */
+    .news-wire-stream > a.news-tile--wide {
+      grid-column: span 2;
+      padding: 22px 24px !important;
+    }
+    .news-wire-stream > a.news-tile--wide:hover {
+      padding: 22px 24px !important;
+    }
+    .news-wire-stream > a.news-tile--wide .article-title {
+      font-size: 21px !important;
+      line-height: 1.22 !important;
+      letter-spacing: -0.018em !important;
+    }
+    .news-tile-img {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      display: block;
+      margin-bottom: 12px;
+      background: #ece7de;
+    }
+    .news-hero-img {
+      width: 100%;
+      max-height: 300px;
+      object-fit: cover;
+      display: block;
+      margin-bottom: 14px;
+      background: #ece7de;
+    }
+    /* High-signal / multi-source stories get the calm sage surface */
+    .news-wire-stream > a.news-tile--signal {
+      background: #e6edea;
+    }
+    .news-wire-stream > a.news-tile--signal:hover {
+      background: #dde6e2;
+    }
+    .news-wire-stream > a.news-tile--signal .article-title {
+      font-size: 19px !important;
+      font-weight: 600 !important;
+    }
+    /* Security advisories get a very subtle warm rose-linen surface */
+    .news-wire-stream > a.news-tile--security {
+      background: #f5ebe8;
+    }
+    .news-wire-stream > a.news-tile--security:hover {
+      background: #efe2dd;
+    }
     @media (max-width: 1120px) {
       .news-wire-stream {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .news-wire-stream > a.news-tile--wide {
+        grid-column: span 2;
       }
     }
     @media (max-width: 820px) {
@@ -522,6 +574,9 @@
       }
       .news-wire-stream {
         grid-template-columns: 1fr;
+      }
+      .news-wire-stream > a.news-tile--wide {
+        grid-column: span 1;
       }
     }
 
@@ -1178,8 +1233,28 @@
         );
       }
 
+      var hasDesc = Boolean(item.description && String(item.description).trim());
+      var isMultiSource = item.source && item.source.indexOf("·") !== -1;
+      var isSignal = isMultiSource || (item.points || 0) >= 150 || (item.comments || 0) >= 80;
+      var isSec = Array.isArray(item.tags) && item.tags.indexOf("security") !== -1;
+      var tileClasses = [];
+      if (hasDesc) tileClasses.push("news-tile--wide");
+      if (isSec) tileClasses.push("news-tile--security");
+      else if (isSignal) tileClasses.push("news-tile--signal");
+      var tileClassName = tileClasses.length > 0 ? tileClasses.join(" ") : undefined;
+
       return (
-        <a href={item.url} target="_blank" rel="noopener noreferrer" style={cardStyle} onClick={handleClick} data-new={isNew && !isRead ? "true" : undefined} {...rest}>
+        <a className={tileClassName} href={item.url} target="_blank" rel="noopener noreferrer" style={cardStyle} onClick={handleClick} data-new={isNew && !isRead ? "true" : undefined} {...rest}>
+          {item.image && hasDesc && (
+            <img
+              src={item.image}
+              alt=""
+              className="news-tile-img"
+              loading="lazy"
+              referrerPolicy="no-referrer"
+              onError={(e) => { e.target.style.display = "none"; }}
+            />
+          )}
           <div style={cardRowS}>
             <button onClick={handlePin} style={pinBtnS} title={isPinned ? "Unpin" : "Pin"}>
               <i className={pinIconClass} style={pinIconStyle} />
@@ -1499,6 +1574,14 @@
           rel: "noopener noreferrer",
           onClick: function() { if (markRead) markRead(hero.url); },
         },
+          hero.image && React.createElement("img", {
+            src: hero.image,
+            alt: "",
+            className: "news-hero-img",
+            loading: "lazy",
+            referrerPolicy: "no-referrer",
+            onError: function(e) { e.target.style.display = "none"; },
+          }),
           React.createElement("h2", { className: "news-hero-title" }, hero.title),
           hero.description && React.createElement("p", { className: "news-hero-dek" }, hero.description),
           metaStrip(hero, sectionColor)

@@ -173,6 +173,24 @@ function pickLink(block) {
   return '';
 }
 
+function pickImage(block) {
+  const candidates = [
+    block.match(/<media:content[^>]*url=["'](https:\/\/[^"']+)["'][^>]*>/i),
+    block.match(/<media:thumbnail[^>]*url=["'](https:\/\/[^"']+)["'][^>]*>/i),
+    block.match(/<enclosure[^>]*type=["']image\/[^"']+["'][^>]*url=["'](https:\/\/[^"']+)["'][^>]*>/i),
+    block.match(/<enclosure[^>]*url=["'](https:\/\/[^"']+)["'][^>]*type=["']image\/[^"']+["'][^>]*>/i),
+    block.match(/<img[^>]*src=["'](https:\/\/[^"']+)["']/i),
+  ];
+  for (const m of candidates) {
+    if (!m || !m[1]) continue;
+    const url = m[1].replace(/&amp;/g, '&').trim();
+    if (/\.(svg|ico)(\?|$)/i.test(url)) continue;
+    if (/1x1|pixel|tracker|feedburner|doubleclick/i.test(url)) continue;
+    return url;
+  }
+  return '';
+}
+
 function parseRSS(xml, sourceName, limit) {
   if (!xml) return [];
   const blockRe = /<(item|entry)\b[^>]*>([\s\S]*?)<\/\1>/gi;
@@ -188,6 +206,7 @@ function parseRSS(xml, sourceName, limit) {
     // strip nested <name>/<email> markup that may have leaked
     author = author.replace(/\s+/g, ' ').slice(0, 80);
     const description = pickDescription(block);
+    const image = pickImage(block);
     items.push({
       title,
       url,
@@ -195,6 +214,7 @@ function parseRSS(xml, sourceName, limit) {
       author: author || '',
       date: date || null,
       description: description || undefined,
+      image: image || undefined,
     });
   }
   return items;
@@ -481,9 +501,12 @@ async function refreshBlob(env, batchIndex) {
       if (prev.source && item.source && !prev.source.includes(item.source)) {
         prev.source = `${prev.source} · ${item.source}`;
       }
-      // preserve existing description if the fresh item lacks one
+      // preserve existing description/image if the fresh item lacks one
       if (!item.description && prev.description) {
         item.description = prev.description;
+      }
+      if (!item.image && prev.image) {
+        item.image = prev.image;
       }
     } else {
       byUrl.set(item.url, item);
