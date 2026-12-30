@@ -38,10 +38,8 @@ const BATCH_FAST_RSS = [
   { name: 'InfoQ', url: 'https://feed.infoq.com/' },
   { name: 'PostgreSQL News', url: 'https://www.postgresql.org/news.rss' },
   { name: 'Krebs on Security', url: 'https://krebsonsecurity.com/feed/' },
-  { name: 'BleepingComputer', url: 'https://www.bleepingcomputer.com/feed/' },
   { name: 'The Hacker News (Sec)', url: 'https://feeds.feedburner.com/TheHackersNews' },
   { name: 'SANS ISC', url: 'https://isc.sans.edu/rssfeed.xml' },
-  { name: 'Schneier', url: 'https://www.schneier.com/feed/atom/' },
 ];
 
 const BATCH_ENGINEERING_RSS = [
