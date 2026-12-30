@@ -68,7 +68,7 @@
           <i class="fab fa-medium" aria-hidden="true"></i>
         </a>
       </div>
-      <p class="footer-text">&copy; {{ 'now' | date: '%Y' }} {{ site.title }}</p>
+      <p class="footer-text">&copy; <span id="copyright-year">{{ 'now' | date: '%Y' }}</span> {{ site.title }}</p>
     </div>
   </footer>
 
@@ -81,6 +81,10 @@
     navLinks.querySelectorAll('a').forEach(link => {
       link.addEventListener('click', () => navLinks.classList.remove('active'));
     });
+
+    // Auto-update copyright year without requiring a rebuild
+    const yearEl = document.getElementById('copyright-year');
+    if (yearEl) yearEl.textContent = new Date().getFullYear();
 
     // Project filter pills
     const cards = document.querySelectorAll('.project-card');
